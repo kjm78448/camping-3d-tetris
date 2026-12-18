@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>캠핑 3D 테트리스</title>
+<meta name="claude:search" content="캠핑 장비를 SUV 트렁크에 제한시간 안에 싣는 3D 퍼즐 게임입니다. 슬롯머신 레버를 당겨 차량과 텐트·의자·쿨러 같은 장비를 랜덤으로 정하고, 조이스틱으로 짐을 옮겨 쌓은 뒤 트렁크를 닫고 출발합니다. 짐 싣기 테트리스, 트렁크 패킹 시뮬레이터.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 1. 세팅: 슬롯머신 -->
+<section id="setup" class="screen on">
+  <header class="top">
+    <h1>캠핑 3D 테트리스</h1>
+    <div class="coins"><b id="coinN">0</b> 코인</div>
+  </header>
+  <p class="lead">레버를 당겨 오늘의 차량과 캠핑 장비를 정하세요. 제한시간 안에 모두 싣고 트렁크를 닫으면 출발!</p>
+  <div class="diff" id="diff" role="radiogroup" aria-label="난이도">
+    <button data-d="easy">쉬움<small>4분 · 장비 적음</small></button>
+    <button data-d="normal" class="sel">보통<small>3분</small></button>
+    <button data-d="hard">어려움<small>2분 · 꽉 참</small></button>
+  </div>
+  <div class="machine">
+    <div class="reels" id="reels"></div>
+    <button id="lever" class="lever">레버 당기기</button>
+  </div>
+  <div id="after" class="after" hidden>
+    <div class="summary" id="summary"></div>
+    <h2>아이템 상점</h2>
+    <div class="shop" id="shop"></div>
+    <button id="go" class="big">게임장으로 이동</button>
+  </div>
+  <p class="note">차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치입니다.</p>
+</section>
+
+<!-- 2. 게임 -->
+<section id="game" class="screen">
+  <div id="view">
+    <div class="hud">
+      <div class="carchip" id="carchip"></div>
+      <div class="timer" id="timer">0:00</div>
+      <button id="done" class="donebtn">완료</button>
+    </div>
+    <div class="views">
+      <button data-v="rear">뒤</button><button data-v="top">위</button><button data-v="side">옆</button>
+    </div>
+    <div id="warn" class="warn" hidden></div>
+    <div id="toast" class="toast"></div>
+    <div id="startCover" class="cover">
+      <div>
+        <p id="startInfo"></p>
+        <button id="start" class="big">시작</button>
+      </div>
+    </div>
+  </div>
+  <div id="ctrl" class="ctrl off">
+    <div class="stick" id="stick" aria-label="조이스틱: 앞뒤좌우"><div class="knob" id="knob"></div></div>
+    <div class="ud">
+      <button data-a="up" aria-label="위로">▲<small>위</small></button>
+      <button data-a="down" aria-label="아래로">▼<small>아래</small></button>
+    </div>
+    <div class="acts">
+      <button data-a="yaw">돌리기</button>
+      <button data-a="stand">세우기</button>
+      <button data-a="drop" class="pri">내려놓기</button>
+      <button data-a="out">트렁크에서 빼기</button>
+      <button data-a="roof" id="roofBtn" hidden>루프박스로</button>
+    </div>
+  </div>
+  <div class="pilehead">
+    <span id="activeName">짐을 눌러 트렁크 앞으로 가져오세요</span>
+    <span id="loadStat"></span>
+  </div>
+  <div id="pile" class="pile"></div>
+</section>
+
+<div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
