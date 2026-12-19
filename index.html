@@ -11,10 +11,11 @@
 </head>
 <body>
 
-<!-- 0. 인트로 영상 (media/intro.mp4 가 있을 때만 재생) -->
-<div id="intro" class="intro" hidden>
-  <video id="introV" muted playsinline preload="auto"></video>
-  <div class="introBtns"><button id="introSound">소리 켜기</button><button id="introSkip">건너뛰기</button></div>
+<!-- 0. 인트로: 모션그래픽 (media/intro.mp4 가 있으면 영상) -->
+<div id="intro" class="intro">
+  <canvas id="introCv"></canvas>
+  <video id="introV" muted playsinline preload="auto" hidden></video>
+  <div class="introBtns"><button id="introSound" hidden>소리 켜기</button><button id="introSkip">건너뛰기</button></div>
 </div>
 
 <!-- 1. 세팅: 슬롯머신 -->

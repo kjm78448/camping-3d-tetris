@@ -1,5 +1,6 @@
 // 캠핑 3D 테트리스 - 게임 진행
 import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js';
+import { playIntro } from './intro.js';
 import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -643,16 +644,25 @@ function bind() {
     else if (k === 'Backspace' || k === 'Delete') toPile();
   });
 }
-/* ---------- 인트로 영상 ---------- */
+/* ---------- 인트로 ---------- */
 async function intro() {
   const box = $('intro'), v = $('introV'), src = 'media/intro.mp4';
-  try { const r = await fetch(src, { method: 'HEAD' }); if (!r.ok) return; } catch { return; }
-  const close = () => { box.classList.add('out'); v.pause(); setTimeout(() => box.hidden = true, 500); };
-  v.src = src; box.hidden = false;
-  v.onended = close; v.onerror = close;
-  $('introSkip').onclick = close;
-  $('introSound').onclick = () => { v.muted = !v.muted; $('introSound').textContent = v.muted ? '소리 켜기' : '소리 끄기'; v.play().catch(() => {}); };
-  v.play().catch(() => { box.onclick = e => { if (e.target === v) v.play(); }; });
+  if (/[?&]nointro\b/.test(location.search)) { box.hidden = true; return; }
+  let fx = null;
+  const close = () => { if (box.classList.contains('out')) return; box.classList.add('out'); v.pause(); setTimeout(() => box.hidden = true, 500); };
+  $('introSkip').onclick = () => { fx ? fx.skip() : close(); };
+  let hasVideo = false;
+  try { hasVideo = (await fetch(src, { method: 'HEAD' })).ok; } catch { }
+  if (hasVideo) {
+    $('introCv').hidden = true; v.hidden = false; v.src = src; $('introSound').hidden = false;
+    v.onended = close; v.onerror = close;
+    $('introSound').onclick = () => { v.muted = !v.muted; $('introSound').textContent = v.muted ? '소리 켜기' : '소리 끄기'; v.play().catch(() => {}); };
+    v.play().catch(() => {});
+    return;
+  }
+  try { await Promise.race([document.fonts.load('400 40px "Black Han Sans"'), new Promise(r => setTimeout(r, 900))]); } catch { }
+  fx = playIntro($('introCv'), { onDone: () => { fx = null; close(); } });
+  fx.start();
 }
 
 bind();
