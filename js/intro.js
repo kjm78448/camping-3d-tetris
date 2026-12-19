@@ -1,6 +1,6 @@
-// 모션그래픽 인트로 (캔버스 2D, 약 8.6초)
+// 모션그래픽 인트로 (캔버스 2D, 약 12초)
 // 숲 위로 하강 → 구름이 모였다 터지며 장면 전환 → 캠핑 짐이 트렁크에 테트리스처럼 쏙쏙
-// → 아빠 엄지척·가족 환호 → 트렁크 쾅 → 가족이 타고 출발 → 타이틀이 툭 떨어져 출렁
+// → 트렁크 쾅 → 가족이 신나서 달려와 차에 타고 출발 → 운전석 아빠 클로즈업 엄지척 → 타이틀이 툭 떨어져 출렁
 // 기법은 나는여기(hellohereiam.com) 인트로를 바탕으로 했어요.
 
 const FONT = '"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif';
@@ -11,7 +11,6 @@ const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, eo = 
 const back = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const jig = (t, a, amp, w, k) => t < a ? 0 : amp * Math.exp(-(t - a) * k) * Math.sin((t - a) * w + Math.PI / 2);
 const rng = s => { s = (s * 2654435761 % 2147483646) + 1; const f = () => (s = (s * 16807) % 2147483647) / 2147483647; f(); f(); return f; };
-const END = 8.6;
 
 /* ---------- 구름 ---------- */
 const PUFFS = [[-52, 8, 30], [-22, -14, 38], [20, -22, 36], [52, 2, 30], [2, 12, 34], [-36, 18, 22], [36, 18, 24]];
@@ -65,32 +64,71 @@ function makeMap() {
 /* ---------- 장면 그리기 도우미 ---------- */
 function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
+// 사람 (발바닥 기준 x,y, 키 약 90*s)
+// o: {kind:'dad'|'mom'|'boy'|'girl', top, bottom, pose:'stand'|'run'|'cheer'|'wave', t, ph, alpha}
+const SKIN = '#F5CFA8', SKIN_D = '#E2A97E', HAIR = '#2E211A';
+function limb(ctx, x0, y0, ang, len, w, col, bend = 0) {
+  const x1 = x0 + Math.sin(ang) * len * .5, y1 = y0 + Math.cos(ang) * len * .5;
+  const x2 = x1 + Math.sin(ang + bend) * len * .5, y2 = y1 + Math.cos(ang + bend) * len * .5;
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  return [x2, y2];
+}
 function person(ctx, x, y, s, o) {
-  // o: {shirt, hair, pose:'stand'|'cheer'|'thumb', t, ph, cap, tail}
-  const t = o.t, hop = o.pose === 'cheer' ? Math.abs(Math.sin(t * 7 + o.ph)) * 10 : 0;
-  ctx.save(); ctx.translate(x, y - hop * s); ctx.scale(s, s);
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, hop, 16, 4, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#33403A'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-5, -26); ctx.lineTo(-7, 0); ctx.moveTo(5, -26); ctx.lineTo(7, 0); ctx.stroke();
-  ctx.fillStyle = o.shirt; rrect(ctx, -12, -58, 24, 36, 9); ctx.fill();
-  ctx.strokeStyle = '#F2C9A0'; ctx.lineWidth = 5.5;
-  const wave = Math.sin(t * 9 + o.ph) * .35;
-  const arm = (side, ang) => { ctx.beginPath(); ctx.moveTo(side * 10, -52); ctx.lineTo(side * 10 + Math.sin(ang) * 20 * side, -52 - Math.cos(ang) * 20); ctx.stroke(); };
-  if (o.pose === 'cheer') { arm(-1, 2.6 + wave); arm(1, 2.6 - wave); }
-  else if (o.pose === 'thumb') {
-    arm(-1, .25);
-    ctx.beginPath(); ctx.moveTo(10, -52); ctx.lineTo(26, -60); ctx.stroke();
-    ctx.fillStyle = '#F2C9A0'; ctx.beginPath(); ctx.arc(28, -61, 5, 0, 7); ctx.fill();
-    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(28, -64); ctx.lineTo(28, -73); ctx.stroke();
-  } else { arm(-1, .25); arm(1, .25); }
-  ctx.fillStyle = '#F2C9A0'; ctx.beginPath(); ctx.arc(0, -70, 12, 0, 7); ctx.fill();
-  ctx.fillStyle = o.hair; ctx.beginPath(); ctx.arc(0, -73, 12.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  if (o.tail) { ctx.beginPath(); ctx.ellipse(12, -70, 5, 9, -.5, 0, 7); ctx.fill(); }
-  if (o.cap) { ctx.fillStyle = o.cap; ctx.beginPath(); ctx.arc(0, -76, 12.5, Math.PI, 0); ctx.fill(); rrect(ctx, -14, -77, 20, 4, 2); ctx.fill(); }
-  ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(-4, -70, 1.6, 0, 7); ctx.arc(4, -70, 1.6, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#B5523C'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, -66, 4, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  const t = o.t, k = o.kind, P = o.pose, ph = o.ph || 0;
+  const cyc = t * 13 + ph, run = P === 'run';
+  const hop = P === 'cheer' ? Math.abs(Math.sin(t * 7 + ph)) * 12 : run ? Math.abs(Math.sin(cyc)) * 4 : 0;
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(x, y); ctx.scale(s * (o.flip ? -1 : 1), s);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, 17 - hop * .4, 4, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -hop);
+  const hip = -38, sh = -66;
+  // 다리 + 신발
+  const la = run ? Math.sin(cyc) * .7 : P === 'cheer' ? .12 : .06;
+  for (const [sd, a] of [[-1, la], [1, -la]]) {
+    const [fx, fy] = limb(ctx, sd * 5, hip, a, 38, 9, o.bottom, run ? -Math.abs(a) * .8 : 0);
+    ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.ellipse(fx - 3, fy + 1, 7, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(fx - 8, fy + 1, 10, 2);
+  }
+  // 뒤쪽 팔
+  const armBack = run ? -Math.sin(cyc) * .9 : P === 'cheer' ? 2.7 + Math.sin(t * 9 + ph) * .3 : P === 'wave' ? .2 : .15;
+  const [hbx, hby] = limb(ctx, -9, sh + 4, -armBack, 30, 8, o.top, run ? .5 : 0);
+  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hbx, hby, 4.5, 0, 7); ctx.fill();
+  // 몸통 (재킷)
+  ctx.fillStyle = o.top; ctx.beginPath(); ctx.roundRect(-13, sh - 2, 26, hip - sh + 8, [10, 10, 6, 6]); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-13, hip - 2, 26, 6);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, sh + 4); ctx.lineTo(0, hip + 4); ctx.stroke();
+  if (o.pack) { ctx.fillStyle = o.pack; ctx.beginPath(); ctx.roundRect(-20, sh + 2, 9, 24, 4); ctx.fill(); }
+  ctx.fillStyle = SKIN; ctx.fillRect(-3.5, sh - 8, 7, 8);
+  // 앞쪽 팔
+  const armF = run ? Math.sin(cyc) * .9 : P === 'cheer' ? 2.7 - Math.sin(t * 9 + ph) * .3 : P === 'wave' ? 2.4 + Math.sin(t * 12) * .35 : .15;
+  const [hx, hy] = limb(ctx, 9, sh + 4, armF, 30, 8, o.top, run ? -.5 : 0);
+  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
+  // 머리
+  const hyc = sh - 20;
+  if (k === 'mom') { ctx.fillStyle = HAIR; ctx.beginPath(); ctx.ellipse(10, hyc + 4, 7, 13, -.35 + Math.sin(cyc) * .15, 0, 7); ctx.fill(); }
+  if (k === 'girl') { ctx.fillStyle = HAIR; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 14, hyc + 4, 5, 8, sd * .4 + Math.sin(cyc) * .2, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.ellipse(0, hyc, 14, 15, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-13.5, hyc + 2, 3.5, 0, 7); ctx.arc(13.5, hyc + 2, 3.5, 0, 7); ctx.fill();
+  ctx.fillStyle = HAIR; ctx.beginPath();
+  if (k === 'boy') { ctx.moveTo(-14, hyc - 2); for (let i = 0; i <= 6; i++) ctx.lineTo(-14 + i * 4.7, hyc - 16 - (i % 2) * 4); ctx.lineTo(14, hyc - 2); ctx.quadraticCurveTo(0, hyc - 9, -14, hyc - 2); }
+  else { ctx.ellipse(0, hyc - 5, 15, 11, 0, Math.PI, 0); ctx.quadraticCurveTo(4, hyc - 6, -15, hyc - 1); }
+  ctx.fill();
+  if (k === 'mom' || k === 'girl') { ctx.fillStyle = k === 'mom' ? '#F2C14E' : '#FF7AA8'; ctx.beginPath(); ctx.arc(9, hyc - 13, 3.2, 0, 7); ctx.fill(); }
+  if (k === 'dad') { ctx.fillStyle = o.cap; ctx.beginPath(); ctx.ellipse(0, hyc - 6, 15.5, 11, 0, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.roundRect(-22, hyc - 8, 18, 4.5, 2); ctx.fill();
+    ctx.fillStyle = HAIR; ctx.beginPath(); ctx.ellipse(0, hyc + 9, 8, 3.5, 0, 0, Math.PI); ctx.fill(); }
+  // 얼굴
+  const happy = P !== 'stand';
+  ctx.fillStyle = '#2B2B2B';
+  if (happy) { ctx.strokeStyle = '#2B2B2B'; ctx.lineWidth = 2; for (const ex of [-5, 5]) { ctx.beginPath(); ctx.arc(ex, hyc, 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); } }
+  else { for (const ex of [-5, 5]) { ctx.beginPath(); ctx.ellipse(ex, hyc, 1.8, 2.4, 0, 0, 7); ctx.fill(); } ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4.4, hyc - .8, .7, 0, 7); ctx.arc(5.6, hyc - .8, .7, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = HAIR; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, hyc - 6); ctx.lineTo(-3, hyc - 7); ctx.moveTo(3, hyc - 7); ctx.lineTo(8, hyc - 6); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,120,120,.35)'; ctx.beginPath(); ctx.ellipse(-9, hyc + 5, 3.5, 2, 0, 0, 7); ctx.ellipse(9, hyc + 5, 3.5, 2, 0, 0, 7); ctx.fill();
+  if (happy) { ctx.fillStyle = '#9E3B2B'; ctx.beginPath(); ctx.arc(0, hyc + 6, 5, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, hyc + 6, 7, 1.6); }
+  else { ctx.strokeStyle = '#9E3B2B'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, hyc + 4, 4, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
   ctx.restore();
 }
+
+function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
 
 function bubble(ctx, x, y, s, a, text) {
   if (s <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
@@ -151,7 +189,9 @@ export function playIntro(cv, o = {}) {
   ];
   const DROP0 = 3.0, STEP = .2, FALL = .38;
   const CLOSE = DROP0 + GEARS.length * STEP + FALL + .25; // ≈5.45
-  const HOP = CLOSE + .55, DRIVE = HOP + .55, TITLE_T = DRIVE + .3;
+  const C2 = CLOSE + .45;                  // 가족 등장
+  const CHEER = C2 + .6, DOOR_OPEN = C2 + 1.05, GO = C2 + 1.3, DOOR_SHUT = C2 + 2.2;
+  const DRIVE = C2 + 2.45, CU = DRIVE + 1.05, TITLE_T = CU + 1.05, END = CU + 3.1;
 
   function scene(t) {
     const u = W / 360, G = H * .66;
@@ -204,7 +244,20 @@ export function playIntro(cv, o = {}) {
     ctx.fillStyle = '#FFF4C2'; rrect(ctx, x0 - 1 * u, belt + 8 * u, 14 * u, 8 * u, 3 * u); ctx.fill();
     ctx.fillStyle = '#7A0D0D'; rrect(ctx, x1 - 6 * u, belt + 4 * u, 7 * u, 14 * u, 2 * u); ctx.fill();
     ctx.fillStyle = '#2B2B2B'; rrect(ctx, x0 - 3 * u, by - 12 * u, 30 * u, 10 * u, 4 * u); ctx.fill(); rrect(ctx, x1 - 24 * u, by - 12 * u, 27 * u, 10 * u, 4 * u); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5 * u; ctx.beginPath(); ctx.moveTo(x0 + 152 * u, belt); ctx.lineTo(x0 + 152 * u, by - 8 * u); ctx.stroke();
+    // 문 (열렸다 닫힘)
+    const dOpen = seg(t, DOOR_OPEN, DOOR_OPEN + .25) * (1 - seg(t, DOOR_SHUT, DOOR_SHUT + .2));
+    for (const [dl, dr] of [[98, 151], [153, 198]]) {
+      const L0 = x0 + dl * u, wD = (dr - dl) * u, top = roof + 6 * u, bot = by - 10 * u;
+      ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5 * u; ctx.beginPath(); ctx.moveTo(L0 + wD, belt - 2 * u); ctx.lineTo(L0 + wD, bot); ctx.stroke();
+      ctx.fillStyle = '#5A2A26'; ctx.fillRect(L0 + wD - 10 * u, belt + 10 * u, 8 * u, 2.5 * u);
+      if (dOpen > 0) {
+        ctx.fillStyle = '#2A2224'; ctx.fillRect(L0, top, wD, bot - top);
+        ctx.fillStyle = '#4A3B36'; ctx.fillRect(L0 + wD * .15, belt - 4 * u, wD * .7, 22 * u);
+        const pw = wD * (1 - .72 * dOpen);
+        ctx.fillStyle = '#B83527'; rrect(ctx, L0 - 4 * u * dOpen, top + 2 * u * dOpen, pw, bot - top, 4 * u); ctx.fill();
+        ctx.fillStyle = 'rgba(191,227,245,.9)'; ctx.fillRect(L0 - 4 * u * dOpen + 3 * u, top + 3 * u, pw - 6 * u, belt - top - 6 * u);
+      }
+    }
     // 바퀴
     for (const wx of [x0 + 52 * u, x1 - 52 * u]) {
       ctx.save(); ctx.translate(wx, by); ctx.rotate(-drive * 40);
@@ -231,33 +284,109 @@ export function playIntro(cv, o = {}) {
       for (let i = 0; i < 4; i++) { const yy = belt + i * 12 * u; ctx.beginPath(); ctx.moveTo(x1 + 20 * u + i * 8 * u, yy); ctx.lineTo(x1 + (60 + i * 14) * u, yy); ctx.stroke(); }
     }
     ctx.restore();
-    // 가족 (앞쪽 풀밭) → 차에 타러 쏙
-    const fy = H * .9, door = { x: x0 + 175 * u, y: belt };
+    // 가족: 짐 싣는 동안 아빠는 트렁크 옆 → 트렁크가 닫히면 가족이 신나서 달려와 차에 탐
+    const fy = by + 8 * u, packed = t > DROP0 + GEARS.length * STEP + FALL;
     const fam = [
-      { x: W * .14, s: 1.05, shirt: '#E85D5D', hair: '#3B2A20', tail: true, ph: 0 },
-      { x: W * .32, s: .72, shirt: '#F2C14E', hair: '#2A1E16', ph: 1.3 },
-      { x: W * .48, s: .66, shirt: '#4F8AC9', hair: '#2A1E16', tail: true, ph: 2.1 },
-      { x: W * .8, s: 1.18, shirt: '#2E7D5B', hair: '#2A1E16', cap: FIRE, ph: .6, dad: true },
+      { kind: 'mom', top: '#E85D5D', bottom: '#3B4A6B', s: .95, fg: [.2, 1.55], door: 166, ph: 0, from: -60 },
+      { kind: 'girl', top: '#FFB13B', bottom: '#5A7FC2', s: .66, fg: [.42, 1.1], door: 180, ph: 1.3, from: -110, pack: '#FF7AA8' },
+      { kind: 'boy', top: '#4F8AC9', bottom: '#2F3B4E', s: .62, fg: [.6, 1.05], door: 194, ph: 2.1, from: -160, pack: '#2E7D5B' },
+      { kind: 'dad', top: '#2E7D5B', bottom: '#40342C', s: 1.02, fg: [.82, 1.65], door: 124, ph: .6, cap: FIRE },
     ];
-    const happy = t > DROP0 + GEARS.length * STEP + FALL;
+    const FY = H * .86;
     fam.forEach((p, i) => {
-      const hk = eio(seg(t, HOP + i * .07, HOP + .45 + i * .07));
-      if (hk >= 1) return;
-      const appear = back(seg(t, 2.9 + i * .1, 3.3 + i * .1));
-      const px = lerp(p.x, door.x, hk), py = lerp(fy, door.y, hk) - Math.sin(hk * Math.PI) * 60 * u;
-      const pose = p.dad ? (happy ? 'thumb' : 'stand') : (happy ? 'cheer' : 'stand');
-      person(ctx, px, py, p.s * u * appear * (1 - hk * .7), { ...p, pose, t });
+      const dad = p.kind === 'dad', go = GO + i * .08, ent = go + .5;
+      const ek = seg(t, ent, ent + .28);
+      if (ek >= 1) return;
+      const fgx = W * p.fg[0], fgs = p.fg[1], dx = x0 + p.door * u;
+      let px, py, sc, pose, flip;
+      if (t < C2) {
+        if (!dad) return;
+        px = x1 + 26 * u; py = fy; sc = p.s; pose = packed ? 'cheer' : 'stand'; flip = false;
+      } else if (t < CHEER) {
+        const k = eio(seg(t, C2 + (dad ? 0 : i * .06), CHEER));
+        const sx = dad ? x1 + 26 * u : p.from * u, sy = dad ? fy : FY, s0 = dad ? p.s : fgs;
+        px = lerp(sx, fgx, k); py = lerp(sy, FY, k); sc = lerp(s0, fgs, k); pose = k < 1 ? 'run' : 'cheer'; flip = !dad;
+      } else if (t < go) {
+        px = fgx; py = FY; sc = fgs; pose = 'cheer'; flip = i % 2 === 0;
+      } else {
+        const k = eio(seg(t, go, go + .5));
+        px = lerp(fgx, dx, k); py = lerp(FY, fy, k) - ek * 20 * u; sc = lerp(fgs, p.s, k) * (1 - ek * .25);
+        pose = k < 1 ? 'run' : 'cheer'; flip = dx > fgx;
+      }
+      person(ctx, px, py, sc * u, { ...p, pose, t, alpha: 1 - ek, flip });
     });
     // 말풍선
-    const bs = back(seg(t, CLOSE + .35, CLOSE + .6)), ba = 1 - seg(t, HOP - .05, HOP + .15);
-    bubble(ctx, W * .8 - 6 * u, fy - 100 * u, bs * u * 1.1, ba, '딱 맞게 다 실었다!');
-    const bs2 = back(seg(t, DRIVE + .05, DRIVE + .3)), ba2 = 1 - seg(t, DRIVE + 1, DRIVE + 1.2);
+    const bs = back(seg(t, CLOSE + .35, CLOSE + .6)), ba = 1 - seg(t, C2 + .1, C2 + .3);
+    bubble(ctx, x1 + 20 * u, fy - 102 * u, bs * u * 1.05, ba, '딱 맞게 다 실었다!');
+    const bk = back(seg(t, CHEER, CHEER + .25)), bka = 1 - seg(t, GO, GO + .2);
+    bubble(ctx, W * .62, FY - 175 * u, bk * u * 1.2, bka, '신난다! 캠핑 간다!');
+    const bs2 = back(seg(t, DRIVE + .05, DRIVE + .3)), ba2 = 1 - seg(t, DRIVE + .9, DRIVE + 1.05);
     bubble(ctx, Math.max(60 * u, x0 + 150 * u), belt - 50 * u, bs2 * u, ba2, '출발!');
+  }
+
+  // 운전석 아빠 클로즈업 → 엄지척
+  function closeup(t) {
+    const u = W / 360, k = t - CU;
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9FD3F0'); sky.addColorStop(.6, '#FFE6B8'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // 지나가는 숲 (속도감)
+    for (let layer = 0; layer < 2; layer++) {
+      const sp = layer ? 900 : 420, col = layer ? '#2F6B3A' : '#6F9B63', yb = H * (layer ? .34 : .3);
+      ctx.fillStyle = col;
+      for (let i = -1; i < 9; i++) {
+        const x = ((i * 70 * u + k * sp * u) % (W + 140 * u)) - 70 * u, h = (layer ? 70 : 90) * u * (.8 + ((i * 7) % 3) * .15);
+        ctx.beginPath(); ctx.moveTo(x, yb - h); ctx.lineTo(x + h * .22, yb); ctx.lineTo(x - h * .22, yb); ctx.fill();
+      }
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2 * u; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { const y = H * (.3 + i * .07), x = ((k * 1400 * u + i * 90 * u) % (W + 200 * u)) - 100 * u; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70 * u, y); ctx.stroke(); }
+    // 창문 안쪽
+    const wl = W * .06, wr = W * .94, wt = H * .36, wb = H * .7;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(wl + 60 * u, wt); ctx.lineTo(wr - 10 * u, wt); ctx.lineTo(wr, wb); ctx.lineTo(wl, wb); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = '#3A2F2C'; ctx.fillRect(wl, wt, wr - wl, wb - wt);
+    ctx.fillStyle = '#4E403B'; rrect(ctx, W * .5 - 70 * u, wt + 10 * u, 140 * u, wb - wt, 30 * u); ctx.fill(); // 시트
+    const bob = Math.sin(k * 14) * 1.5 * u;
+    person(ctx, W * .52, H * .47 + 86 * 3.3 * u + bob, 3.3 * u, { kind: 'dad', top: '#2E7D5B', bottom: '#40342C', cap: FIRE, pose: 'drive', t });
+    ctx.strokeStyle = '#1D1D1D'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.moveTo(W * .37, H * .47); ctx.lineTo(W * .66, wb); ctx.stroke(); // 안전벨트
+    ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 12 * u; ctx.beginPath(); ctx.ellipse(W * .22, wb - 4 * u, 52 * u, 22 * u, -.3, Math.PI, Math.PI * 2); ctx.stroke(); // 핸들
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(wl + 80 * u, wt); ctx.lineTo(wl + 140 * u, wt); ctx.lineTo(wl + 60 * u, wb); ctx.lineTo(wl + 20 * u, wb); ctx.fill();
+    // 차문·창틀
+    ctx.fillStyle = '#A93226'; ctx.beginPath(); ctx.moveTo(0, wt - 26 * u); ctx.lineTo(wl + 50 * u, wt - 26 * u); ctx.lineTo(wl + 60 * u, wt); ctx.lineTo(wl, wb); ctx.lineTo(0, wb); ctx.fill();
+    ctx.fillRect(0, wt - 26 * u, W, 26 * u);
+    ctx.beginPath(); ctx.moveTo(wr - 10 * u, wt); ctx.lineTo(W, wt); ctx.lineTo(W, wb); ctx.lineTo(wr, wb); ctx.fill();
+    const door = ctx.createLinearGradient(0, wb, 0, H); door.addColorStop(0, '#C0392B'); door.addColorStop(1, '#8E2A20');
+    ctx.fillStyle = door; ctx.fillRect(0, wb, W, H - wb);
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, wb + 22 * u, W, 3 * u);
+    ctx.fillStyle = '#5A2A26'; rrect(ctx, W * .62, wb + 50 * u, 60 * u, 10 * u, 5 * u); ctx.fill();
+    ctx.fillStyle = '#1E1E1E'; rrect(ctx, wl - 8 * u, wt + 10 * u, 44 * u, 30 * u, 8 * u); ctx.fill(); // 사이드미러
+    // 엄지척 (창밖으로 쑥)
+    const tk = seg(t, CU + .55, CU + .85);
+    if (tk > 0) {
+      const sc = back(tk) * u * (1 + jig(t, CU + .85, .08, 26, 6)), hx = W * .8, hy = wb - 20 * u;
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(sc, sc); ctx.rotate(-.12);
+      ctx.fillStyle = '#2E7D5B'; rrect(ctx, -18, 30, 36, 70, 12); ctx.fill(); // 소매
+      ctx.fillStyle = SKIN; rrect(ctx, -24, -14, 48, 48, 16); ctx.fill();
+      ctx.strokeStyle = SKIN_D; ctx.lineWidth = 2.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-6, -2 + i * 11); ctx.lineTo(22, -2 + i * 11); ctx.stroke(); }
+      ctx.fillStyle = SKIN; rrect(ctx, -22, -58, 20, 52, 10); ctx.fill(); // 엄지
+      ctx.fillStyle = '#F9E1CB'; rrect(ctx, -19, -55, 13, 12, 6); ctx.fill();
+      ctx.restore();
+      const sa = 1 - seg(t, CU + 1.3, CU + 1.8);
+      ctx.save(); ctx.globalAlpha = sa; ctx.fillStyle = '#FFD34D';
+      for (let i = 0; i < 5; i++) { const a = -2.6 + i * .5, r = (70 + tk * 20) * u; star(ctx, hx + Math.cos(a) * r, hy - 30 * u + Math.sin(a) * r, (6 + (i % 2) * 4) * u * back(tk)); }
+      ctx.restore();
+    }
+  }
+
+  // 원형 와이프 전환 (출발 장면 → 클로즈업)
+  function wipe(t) {
+    const k = eio(seg(t, CU, CU + .45)), r = k * Math.hypot(W, H) * .6;
+    ctx.save(); ctx.beginPath(); ctx.arc(W / 2, H * .45, r, 0, 7); ctx.clip(); closeup(t); ctx.restore();
+    ctx.strokeStyle = FIRE; ctx.lineWidth = 8 * (W / 360) * (1 - k); ctx.beginPath(); ctx.arc(W / 2, H * .45, r, 0, 7); ctx.stroke();
   }
 
   function title(t) {
     if (t < TITLE_T) return;
-    const u = W / 360, cx = W / 2, cy = H * .3;
+    const u = W / 360, cx = W / 2, cy = H * .15;
     const s = seg(t, TITLE_T, TITLE_T + .3), dy = lerp(-H * .5, 0, s * s);
     const sy = t < TITLE_T + .3 ? 1 + .1 * s : 1 - jig(t, TITLE_T + .3, .38, 20, 4.6), sx = 1 + (1 - sy) * .75;
     ctx.save(); ctx.translate(cx, cy + dy); ctx.scale(sx, sy); ctx.rotate(-.06);
@@ -272,7 +401,9 @@ export function playIntro(cv, o = {}) {
     ctx.fillStyle = FIRE; ctx.beginPath(); const uy = 52 * u; ctx.moveTo(-130 * u, uy); ctx.lineTo(120 * u, uy - 5 * u); ctx.lineTo(140 * u, uy + 2 * u); ctx.lineTo(-90 * u, uy + 10 * u); ctx.closePath(); ctx.fill();
     ctx.restore();
     const ta = seg(t, TITLE_T + .6, TITLE_T + 1);
-    if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.font = `700 ${15 * u}px ${FONT}`; ctx.fillStyle = FOREST; ctx.textAlign = 'center'; ctx.fillText('짐을 딱 맞게 싣고 캠핑 출발!', cx, cy + 86 * u); ctx.restore(); }
+    if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.font = `700 ${15 * u}px ${FONT}`; const msg = '짐을 딱 맞게 싣고 캠핑 출발!', mw = ctx.measureText(msg).width + 28 * u;
+      ctx.fillStyle = 'rgba(19,42,29,.82)'; rrect(ctx, cx - mw / 2, cy + 66 * u, mw, 28 * u, 14 * u); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, cx, cy + 81 * u); ctx.restore(); }
   }
 
   function descent(t) {
@@ -309,7 +440,8 @@ export function playIntro(cv, o = {}) {
 
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
-    if (t < R + .05) descent(t); else scene(t);
+    if (t < R + .05) descent(t); else if (t < CU + .45) scene(t); else closeup(t);
+    if (t >= CU && t < CU + .45) wipe(t);
     cover(t);
     title(t);
   }
