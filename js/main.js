@@ -1,6 +1,6 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, DIFFICULTY, SHOP, ROOFBOX } from './data.js';
-import { World, FLOOR, makeItemMesh, thumbnail, THREE } from './scene.js';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -14,13 +14,25 @@ const store = {
 };
 
 const S = {
-  diff: store.get('diff', 'normal'),
+  level: store.get('level', 3), cur: 0,
   coins: store.get('coins', 300),
   setup: null, items: [], active: null, running: false, time: 0, world: null,
 };
 
 function setCoins(n) { S.coins = n; store.set('coins', n); $('coinN').textContent = n; }
 setCoins(S.coins);
+
+/* ---------- 레벨 ---------- */
+const CAT_ORDER = ['tent', 'chair', 'table', 'bed', 'cooler', 'tarp', 'fire', 'kitchen', 'climate'];
+function levelCfg(lv) {
+  return {
+    categories: CAT_ORDER.slice(0, Math.min(9, 4 + Math.ceil(lv / 2))),
+    optional: lv < 3 ? 0 : lv < 6 ? 1 : lv < 9 ? 2 : 3,
+    fill: Math.min(.68, .3 + (lv - 1) * .042),
+    time: 250 - (lv - 1) * 15,
+  };
+}
+const REROLL = 20; // 다시하기 비용
 
 /* ---------- 세팅 뽑기 ---------- */
 function makeItem(src, i) {
@@ -43,31 +55,35 @@ function sizeOf(it, yaw = it.yaw, stand = it.stand) {
 
 function expandRows(rows) {
   const srcs = [];
-  rows.forEach(r => { if (r.kind === 'gear') for (let i = 0; i < r.n; i++) srcs.push({ ...r.src, key: r.src.key }); });
+  rows.forEach(r => { if (r.kind === 'gear') for (let i = 0; i < r.n; i++) srcs.push({ ...r.src }); });
   return srcs;
 }
 
 function carDims(car, fi) { return car.folds[fi].dims.map(v => Math.round(v / 10)); }
 
-function rollSetup(dk) {
-  const cfg = DIFFICULTY[dk];
-  const rows = [];
-  for (const cid of cfg.categories) {
-    const cat = GEAR.find(g => g.id === cid);
-    const br = pick(cat.brands), pr = pick(br.products), op = pick(pr.options);
-    rows.push({
-      kind: 'gear', label: cat.name, vals: [br.brand, pr.name, op.label], n: op.n || 1,
-      pools: [cat.brands.map(b => b.brand), cat.brands.flatMap(b => b.products.map(p => p.name)), cat.brands.flatMap(b => b.products.flatMap(p => p.options.map(o => o.label)))],
-      src: { key: cid, cat: cid, catName: cat.name, brand: br.brand, product: pr.name, option: op.label, d: op.d, kg: op.kg, required: true, color: cat.color, glyph: cat.glyph },
-    });
-  }
-  const opts = [...OPTIONAL].sort(() => Math.random() - .5).slice(0, cfg.optional);
-  opts.forEach((o, i) => rows.push({
-    kind: 'gear', label: '선택 장비', vals: [o.brand, o.name, '보너스'], n: 1, optional: true,
+function rollGear(cid) {
+  const cat = GEAR.find(g => g.id === cid);
+  const br = pick(cat.brands), pr = pick(br.products), op = pick(pr.options);
+  return {
+    kind: 'gear', id: cid, label: cat.name, vals: [br.brand, pr.name, op.label], n: op.n || 1,
+    pools: [cat.brands.map(b => b.brand), cat.brands.flatMap(b => b.products.map(p => p.name)), cat.brands.flatMap(b => b.products.flatMap(p => p.options.map(o => o.label)))],
+    src: { key: cid, cat: cid, catName: cat.name, brand: br.brand, product: pr.name, option: op.label, d: op.d, kg: op.kg, required: true, color: cat.color, glyph: cat.glyph },
+  };
+}
+function rollOpt(i, used) {
+  const o = pick(OPTIONAL.filter(x => !used.includes(x.name)));
+  return {
+    kind: 'gear', id: 'opt' + i, label: '선택 장비', optional: true, vals: [o.brand, o.name, '보너스'], n: 1,
     pools: [OPTIONAL.map(x => x.brand), OPTIONAL.map(x => x.name), ['보너스', '선택', '있으면 좋음']],
     src: { key: 'opt' + i, cat: 'opt', catName: '선택 장비', brand: o.brand, product: o.name, option: '선택', d: o.d, kg: o.kg, required: false, color: o.color, glyph: o.glyph },
-  }));
-  const setup = { diff: dk, rows, bonusTime: 0, roof: false, lite: [] };
+  };
+}
+
+function newSetup(lv) {
+  const cfg = levelCfg(lv);
+  const rows = cfg.categories.map(rollGear);
+  for (let i = 0; i < cfg.optional; i++) rows.push(rollOpt(i, rows.map(r => r.vals[1])));
+  const setup = { level: lv, rows, bonusTime: 0, roof: false, lite: [] };
   chooseCar(setup);
   return setup;
 }
@@ -75,81 +91,171 @@ function rollSetup(dk) {
 function itemsVolume(setup) {
   return expandRows(setup.rows).reduce((s, r) => { const it = makeItem(r, 0); return s + it.base[0] * it.base[1] * it.base[2]; }, 0);
 }
+const sorted = a => a.slice().sort((x, y) => y - x);
+function fits(srcD, car, fi) {
+  const b = sorted([cells(srcD[0]), cells(srcD[1]), cells(srcD[2])]), sp = sorted(carDims(car, fi));
+  return b[0] <= sp[0] && b[1] <= sp[1] && b[2] <= sp[2];
+}
 
-function chooseCar(setup) {
-  const cfg = DIFFICULTY[setup.diff];
+function chooseCar(setup, avoid) {
+  const cfg = levelCfg(setup.level);
   const V = itemsVolume(setup);
-  const big = expandRows(setup.rows).map(r => makeItem(r, 0).base.slice().sort((a, b) => b - a));
+  const srcs = expandRows(setup.rows);
   const cands = [];
   CARS.forEach(car => car.folds.forEach((f, fi) => {
+    if (!srcs.every(s => fits(s.d, car, fi))) return;
     const [W, D, H] = carDims(car, fi);
-    const sp = [W, D, H].sort((a, b) => b - a);
-    if (!big.every(b => b[0] <= sp[0] && b[1] <= sp[1] && b[2] <= sp[2])) return;
     cands.push({ car, fi, r: V / (W * D * H) });
   }));
   cands.sort((a, b) => Math.abs(a.r - cfg.fill) - Math.abs(b.r - cfg.fill));
-  const c = pick(cands.slice(0, 4));
+  let top = cands.slice(0, 5);
+  if (avoid && top.length > 1) top = top.filter(c => c.car !== avoid);
+  const c = pick(top);
   setup.car = c.car; setup.fi = c.fi;
-  const carRow = { kind: 'car', label: '차량', vals: [c.car.maker, c.car.model, c.car.folds[c.fi].label],
+  const old = setup.rows.find(r => r.kind === 'car');
+  const carRow = { kind: 'car', id: 'car', label: '차량', vals: [c.car.maker, c.car.model, c.car.folds[c.fi].label], done: old?.done, at: 0,
     pools: [[...new Set(CARS.map(x => x.maker))], CARS.map(x => x.model), [...new Set(CARS.flatMap(x => x.folds.map(f => f.label)))]] };
   setup.rows = [carRow, ...setup.rows.filter(r => r.kind !== 'car')];
 }
 
+function rerollRow(s, ri) {
+  const r = s.rows[ri];
+  if (r.kind === 'car') { chooseCar(s, s.car); return; }
+  let nr;
+  for (let k = 0; k < 30; k++) {
+    nr = r.optional ? rollOpt(ri, s.rows.map(x => x.vals[1])) : rollGear(r.id);
+    nr.id = r.id; nr.src.key = r.src.key;
+    if (!s.rows[0].done || fits(nr.src.d, s.car, s.fi)) break;
+  }
+  s.rows[ri] = nr;
+}
+
 /* ---------- 슬롯머신 ---------- */
-const RH = 40;
-function drawReels(rows) {
-  $('reels').innerHTML = rows.map((r, ri) => `<div class="row${r.optional ? ' opt' : ''}${r.kind === 'car' ? ' car' : ''}"><span class="lab">${r.label}</span>${[0, 1, 2].map(ci =>
-    `<div class="reel"><div class="strip" id="s${ri}_${ci}"><div>?</div></div></div>`).join('')}</div>`).join('');
-}
-function placeholderRows() {
-  const cfg = DIFFICULTY[S.diff];
-  return [{ label: '차량' , kind: 'car' }, ...cfg.categories.map(c => ({ label: GEAR.find(g => g.id === c).name })), ...Array(cfg.optional).fill({ label: '선택 장비', optional: true })];
-}
+const RH = 58;
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const fmtT = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+
+function rowImage(r) {
+  const s = S.setup;
+  if (r.kind === 'car') return carThumb(s.car, s.fi);
+  const k = r.src.cat + r.src.product + r.src.option;
+  S.thumbs ||= {};
+  return S.thumbs[k] ||= thumbnail(makeItem(r.src, 0));
+}
+
+function rowSpec(r) {
+  const s = S.setup;
+  if (r.kind === 'car') {
+    const [W, D, H] = s.car.folds[s.fi].dims;
+    return { title: `${s.car.maker} ${s.car.model}`, sub: `${s.car.type} · ${s.car.folds[s.fi].label}`, spec: `적재공간 ${W}×${D}×${H}cm · 약 ${Math.round(W * D * H / 1000).toLocaleString()}L (추정)` };
+  }
+  const x = r.src;
+  return { title: `${x.brand} ${x.product}`, sub: `${r.label} · ${x.option}`, spec: `${x.d.join('×')}cm · ${x.kg}kg${r.n > 1 ? ` × ${r.n}개` : ''}` };
+}
+
+function drawLevels() {
+  $('levels').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-l="${i + 1}" class="${S.level === i + 1 ? 'sel' : ''}" aria-pressed="${S.level === i + 1}">${i + 1}단계</button>`).join('');
+  const cfg = levelCfg(S.level), s = S.setup;
+  $('lvinfo').textContent = `제한시간 ${fmtT(cfg.time + (s?.bonusTime || 0))} · 장비 ${cfg.categories.length}종${cfg.optional ? ` + 선택 ${cfg.optional}` : ''} · 트렁크 목표 약 ${Math.round(cfg.fill * 100)}% 채움`;
+}
+
+function drawChips() {
+  $('chips').innerHTML = S.setup.rows.map((r, i) => `<button data-r="${i}" class="${r.done ? 'done' : ''}${i === S.cur ? ' cur' : ''}${r.optional ? ' opt' : ''}">${esc(r.kind === 'car' ? '차량' : r.optional ? '선택' + (i - S.setup.rows.findIndex(x => x.optional) + 1) : r.label)}</button>`).join('');
+}
+
+function drawMachine() {
+  const r = S.setup.rows[S.cur];
+  $('typeName').textContent = r.kind === 'car' ? '차량' : r.optional ? '선택장비' : r.label;
+  if (r.done) {
+    $('picBox').innerHTML = `<img src="${rowImage(r)}" alt="">`;
+    $('picBox').classList.add('has');
+  } else { $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has'); }
+  [0, 1, 2].forEach(ci => {
+    const el = $('r' + ci);
+    el.style.transition = 'none'; el.style.transform = 'none';
+    el.innerHTML = `<div>${r.done ? esc(r.vals[ci]) : (r.kind === 'car' ? ['제조사', '차량명', '폴딩'] : ['브랜드', '제품', '옵션'])[ci]}</div>`;
+    el.parentElement.classList.toggle('blank', !r.done);
+  });
+  const all = S.setup.rows.every(x => x.done);
+  $('spinBtn').textContent = r.done ? `다시하기 −${REROLL}` : '돌리기';
+  $('spinBtn').classList.toggle('again', !!r.done);
+  $('nextBtn').hidden = !r.done || all;
+  $('go').disabled = !all;
+  $('go').classList.toggle('ready', all);
+}
+
+function drawPicked(dropId) {
+  const rows = S.setup.rows.filter(r => r.done);
+  const car = rows.filter(r => r.kind === 'car'), rest = rows.filter(r => r.kind !== 'car').sort((a, b) => b.at - a.at);
+  const list = [...car, ...rest];
+  $('picked').innerHTML = list.length ? list.map(r => {
+    const sp = rowSpec(r);
+    return `<div class="pk${r.kind === 'car' ? ' car' : ''}${r.id === dropId ? ' drop' : ''}">
+      <img src="${rowImage(r)}" alt=""><div><small>${esc(sp.sub)}</small><b>${esc(sp.title)}</b><span>${esc(sp.spec)}</span></div></div>`;
+  }).join('') : '<p class="empty">슬롯머신을 돌리면 선택된 차량과 장비가 여기에 쌓여요.</p>';
+}
+
+function drawSetup(dropId) { drawLevels(); drawChips(); drawMachine(); drawPicked(dropId); drawShop(); }
+
+function resetSetup() {
+  S.setup = newSetup(S.level); S.cur = 0; S.spinning = false;
+  drawSetup();
+}
 
 function spin() {
-  const lever = $('lever');
-  lever.disabled = true; lever.classList.add('pull');
-  setTimeout(() => lever.classList.remove('pull'), 400);
-  $('after').hidden = true;
-  const setup = S.setup = rollSetup(S.diff);
-  drawReels(setup.rows);
+  if (S.spinning) return;
+  const s = S.setup, ri = S.cur, r0 = s.rows[ri];
+  if (r0.done) {
+    if (S.coins < REROLL) { toast(`코인이 부족해요 (다시하기 ${REROLL}코인)`, 'bad'); return; }
+    setCoins(S.coins - REROLL);
+    rerollRow(s, ri);
+    s.rows[ri].done = false;
+  }
+  const r = s.rows[ri];
+  S.spinning = true;
+  const lever = $('lever'); lever.classList.remove('pull'); void lever.offsetWidth; lever.classList.add('pull');
+  $('slot').classList.add('spinning');
+  $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = 0;
-  setup.rows.forEach((r, ri) => r.vals.forEach((v, ci) => {
-    const el = $(`s${ri}_${ci}`);
-    const n = 16 + ci * 4;
-    const list = Array.from({ length: n }, () => pick(r.pools[ci])).concat(v);
+  r.vals.forEach((v, ci) => {
+    const el = $('r' + ci);
+    el.parentElement.classList.remove('blank', 'hit');
+    const list = Array.from({ length: 14 + ci * 5 }, () => pick(r.pools[ci])).concat(v);
     el.innerHTML = list.map(x => `<div>${esc(x)}</div>`).join('');
-    const dur = reduce ? 0 : 900 + ri * 160 + ci * 380;
+    const dur = reduce ? 0 : 1000 + ci * 450;
     last = Math.max(last, dur);
     el.style.transition = 'none'; el.style.transform = 'translateY(0)';
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      el.style.transition = `transform ${dur}ms cubic-bezier(.15,.7,.25,1.06)`;
+      el.style.transition = `transform ${dur}ms cubic-bezier(.15,.7,.25,1.08)`;
       el.style.transform = `translateY(${-(list.length - 1) * RH}px)`;
     }));
     setTimeout(() => el.parentElement.classList.add('hit'), dur);
-  }));
-  setTimeout(() => { lever.disabled = false; lever.textContent = '다시 뽑기'; showAfter(); }, last + 250);
+  });
+  setTimeout(() => {
+    r.done = true; r.at = Date.now(); S.spinning = false;
+    $('slot').classList.remove('spinning');
+    $('picBox').innerHTML = `<img src="${rowImage(r)}" alt="">`; $('picBox').classList.add('has', 'pop');
+    setTimeout(() => $('picBox').classList.remove('pop'), 600);
+    drawChips(); drawPicked(r.id); drawShop(); drawLevels();
+    const all = s.rows.every(x => x.done);
+    $('spinBtn').textContent = `다시하기 −${REROLL}`; $('spinBtn').classList.add('again');
+    $('nextBtn').hidden = all; $('go').disabled = !all; $('go').classList.toggle('ready', all);
+    if (all) toast('모든 선택 완료! 게임을 시작할 수 있어요');
+  }, last + 200);
 }
 
-function summary() {
-  const s = S.setup, car = s.car, f = car.folds[s.fi];
-  const [W, D, H] = f.dims;
-  const items = expandRows(s.rows);
-  const kg = items.reduce((a, r) => a + r.kg, 0);
-  const t = DIFFICULTY[s.diff].time + s.bonusTime;
-  $('summary').innerHTML = `
-    <div><b>${esc(car.maker)} ${esc(car.model)}</b> · ${esc(f.label)}<br><small>${esc(car.type)} · 적재공간 약 ${W}×${D}×${H}cm (박스 환산 ${Math.round(W * D * H / 1000).toLocaleString()}L, 추정)</small></div>
-    <div><b>${items.length}개</b> 장비 · ${kg.toFixed(1)}kg<br><small>필수 ${items.filter(i => i.required).length} · 선택 ${items.filter(i => !i.required).length}</small></div>
-    <div><b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b> 제한시간<br><small>난이도 ${DIFFICULTY[s.diff].label}${s.roof ? ' · 루프박스' : ''}${s.lite.length ? ' · 경량 ' + s.lite.length : ''}</small></div>`;
+function nextRow() {
+  const rows = S.setup.rows;
+  for (let k = 1; k <= rows.length; k++) { const i = (S.cur + k) % rows.length; if (!rows[i].done) { S.cur = i; break; } }
+  drawChips(); drawMachine();
 }
 
 function shopState(id) {
   const s = S.setup;
   if (id === 'roof' && s.roof) return '장착됨';
   if (id === 'fold' && s.fi >= s.car.folds.length - 1) return '최대';
-  if (id === 'lite' && !s.rows.some(r => r.kind === 'gear' && !r.src.lite)) return '없음';
+  if (id === 'lite' && !s.rows.some(r => r.kind === 'gear' && r.done && !r.src.lite)) return '선택 후';
   return '';
 }
 function drawShop() {
@@ -162,24 +268,18 @@ function buy(id) {
   const it = SHOP.find(x => x.id === id), s = S.setup;
   if (S.coins < it.cost || shopState(id)) return;
   setCoins(S.coins - it.cost);
+  let drop;
   if (id === 'roof') s.roof = true;
   if (id === 'time') s.bonusTime += 30;
-  if (id === 'fold') s.fi++;
+  if (id === 'fold') { s.fi++; s.rows[0].vals[2] = s.car.folds[s.fi].label; drop = 'car'; }
   if (id === 'lite') {
-    const rows = s.rows.filter(r => r.kind === 'gear' && !r.src.lite);
-    const r = rows.sort((a, b) => b.src.d.reduce((x, y) => x * y) - a.src.d.reduce((x, y) => x * y))[0];
+    const r = s.rows.filter(r => r.kind === 'gear' && r.done && !r.src.lite).sort((a, b) => b.src.d.reduce((x, y) => x * y) - a.src.d.reduce((x, y) => x * y))[0];
     r.src = { ...r.src, lite: true, d: r.src.d.map(v => Math.round(v * .75)), kg: +(r.src.kg * .6).toFixed(1), product: '경량 ' + r.src.product };
-    s.lite.push(r.src.product);
+    r.vals[1] = r.src.product; s.lite.push(r.src.product); drop = r.id;
   }
-  if (id === 'fold') {
-    const row = s.rows.find(r => r.kind === 'car');
-    row.vals[2] = s.car.folds[s.fi].label;
-    const el = document.querySelector('#reels .row.car .reel:nth-of-type(3) .strip');
-    if (el) { el.style.transition = 'none'; el.style.transform = 'none'; el.innerHTML = `<div>${esc(row.vals[2])}</div>`; }
-  }
-  summary(); drawShop();
+  toast(`${it.name} 적용!`);
+  drawSetup(drop);
 }
-function showAfter() { summary(); drawShop(); $('after').hidden = false; $('after').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 
 /* ---------- 게임 ---------- */
 let W, D, H;
@@ -209,7 +309,7 @@ function enterGame(sameSetup) {
   S.ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: .22, depthWrite: false }));
   S.ghost.visible = false; w.items.add(S.ghost);
   S.active = null; S.running = false; S.over = false;
-  S.time = DIFFICULTY[s.diff].time + s.bonusTime;
+  S.time = levelCfg(s.level).time + s.bonusTime;
   S.collapses = 0;
   $('carchip').innerHTML = `<b>${esc(s.car.maker)} ${esc(s.car.model)}</b><span>${esc(s.car.folds[s.fi].label)} · ${s.car.folds[s.fi].dims.join('×')}cm</span>`;
   $('roofBtn').hidden = !s.roof;
@@ -390,13 +490,13 @@ function result(win) {
   const optN = S.items.filter(i => !i.required && i.container).length;
   const vol = S.items.filter(i => i.container === 'trunk').reduce((a, i) => a + i.base[0] * i.base[1] * i.base[2], 0);
   const fill = Math.round(vol / (W * D * H) * 100);
-  const mult = { easy: 1, normal: 1.4, hard: 2 }[s.diff];
+  const mult = 1 + (s.level - 1) * .15;
   const left = Math.max(0, Math.ceil(S.time));
   const score = win ? Math.round((1000 + left * 10 + optN * 150 + fill * 5 - S.collapses * 50) * mult) : 0;
   const coins = win ? Math.round((60 + left / 2 + optN * 20) * mult) : 10;
   setCoins(S.coins + coins);
-  const best = store.get('best_' + s.diff, 0);
-  if (score > best) store.set('best_' + s.diff, score);
+  const best = store.get('best_lv' + s.level, 0);
+  if (score > best) store.set('best_lv' + s.level, score);
   $('modalCard').innerHTML = win ? `
     <h2>출발! 캠핑장으로</h2>
     <p class="score">${score.toLocaleString()}<small>점</small></p>
@@ -498,19 +598,14 @@ function bindStick() {
 }
 
 function bind() {
-  drawReels(placeholderRows());
-  document.querySelectorAll('#diff button').forEach(b => {
-    b.classList.toggle('sel', b.dataset.d === S.diff);
-    b.setAttribute('aria-checked', b.dataset.d === S.diff);
-    b.onclick = () => {
-      S.diff = b.dataset.d; store.set('diff', S.diff);
-      document.querySelectorAll('#diff button').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', x === b); });
-      $('after').hidden = true; $('lever').textContent = '레버 당기기';
-      drawReels(placeholderRows());
-    };
-  });
-  $('lever').onclick = spin;
+  $('levels').onclick = e => {
+    const b = e.target.closest('button[data-l]'); if (!b || S.spinning) return;
+    S.level = +b.dataset.l; store.set('level', S.level); resetSetup();
+  };
+  $('lever').onclick = spin; $('spinBtn').onclick = spin; $('nextBtn').onclick = nextRow;
+  $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
+  resetSetup();
   $('go').onclick = () => enterGame();
   $('start').onclick = () => { $('startCover').hidden = true; S.running = true; status(); toast('짐을 눌러서 트렁크로 옮기세요'); };
   $('done').onclick = finish;
@@ -531,8 +626,7 @@ function bind() {
     if (e.target.id === 'again') {
       $('modal').hidden = true;
       document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
-      $('setup').classList.add('on'); $('after').hidden = true; $('lever').textContent = '레버 당기기';
-      drawReels(placeholderRows()); window.scrollTo(0, 0);
+      $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
     }
   };
   // 키보드 (PC)

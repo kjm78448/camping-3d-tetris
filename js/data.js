@@ -227,12 +227,6 @@ export const OPTIONAL = [
   { brand: 'JBL', name: '블루투스 스피커', d: [25, 12, 12], kg: 1, glyph: 'box', color: 0x222222 },
 ];
 
-export const DIFFICULTY = {
-  easy:   { label: '쉬움',   time: 240, categories: ['tent', 'chair', 'table', 'bed', 'cooler'], optional: 1, fill: 0.35 },
-  normal: { label: '보통',   time: 180, categories: ['tent', 'tarp', 'chair', 'table', 'fire', 'bed', 'kitchen', 'cooler'], optional: 2, fill: 0.5 },
-  hard:   { label: '어려움', time: 120, categories: ['tent', 'tarp', 'chair', 'table', 'fire', 'bed', 'kitchen', 'cooler', 'climate'], optional: 3, fill: 0.62 },
-};
-
 export const SHOP = [
   { id: 'lite', name: '경량 장비 교환', desc: '가장 큰 장비 1개를 경량 버전으로 바꿔요 (크기 -25%, 무게 -40%)', cost: 80 },
   { id: 'roof', name: '루프박스 장착', desc: '지붕에 130×80×40cm 루프박스를 달아요', cost: 150 },

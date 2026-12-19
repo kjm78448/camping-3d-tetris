@@ -47,14 +47,38 @@ function itemTexture(item) {
 
 export function makeItemMesh(item) { return buildGear(item); }
 
+// 차량 썸네일 (문 닫힌 3/4 뒷모습)
+const carThumbs = {};
+export function carThumb(car, fi) {
+  const k = car.model + fi;
+  if (carThumbs[k]) return carThumbs[k];
+  thumbnail(null);
+  const sc = new THREE.Scene();
+  sc.environment = thumbEnv; sc.environmentIntensity = .6;
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.2));
+  const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(20, 40, 30); sc.add(dl);
+  const dims = car.folds[fi].dims.map(v => Math.round(v / 10));
+  const c = buildCar(car, dims, FLOOR);
+  c.tailgate.rotation.x = 0; c.gateLight.visible = true; c.gateLight.userData.also.visible = true;
+  c.roofMat.opacity = 1; c.roofMat.depthWrite = true; c.gateMats[0].transparent = false;
+  sc.add(c.group);
+  const cam = new THREE.PerspectiveCamera(30, 1, 1, 500);
+  cam.position.set(36, 26, 34); cam.lookAt(0, 7, -car.length / 2 + 4);
+  thumbR.render(sc, cam);
+  c.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+  return carThumbs[k] = thumbR.domElement.toDataURL('image/png');
+}
+
 // 장비 썸네일 이미지 생성 (하단 짐 더미용)
-let thumbR;
+let thumbR, thumbEnv;
 export function thumbnail(item) {
   if (!thumbR) {
     thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    thumbR.setSize(160, 160); thumbR.outputColorSpace = THREE.SRGBColorSpace;
+    thumbR.setSize(220, 220); thumbR.outputColorSpace = THREE.SRGBColorSpace;
+    thumbEnv = new THREE.PMREMGenerator(thumbR).fromScene(new RoomEnvironment(), .04).texture;
   }
-  const sc = new THREE.Scene();
+  if (!item) return;
+  const sc = new THREE.Scene(); sc.environment = thumbEnv; sc.environmentIntensity = .5;
   sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
   const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); sc.add(dl);
   const m = makeItemMesh(item); sc.add(m);
