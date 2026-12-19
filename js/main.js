@@ -432,13 +432,12 @@ function tick(dt) {
     if (Number.isFinite(it.mesh.position.x)) it.mesh.position.lerp(target, Math.min(1, dt * 14));
     else it.mesh.position.copy(target);
     w.orient(it.mesh, it);
-    const m = it.mesh.material;
-    if (it === S.active) {
-      const ok = it.z < D && !isOutAt(it);
-      m.emissive.setHex(ok ? 0x1d6b3c : 0x7a1010); m.emissiveIntensity = .55 + Math.sin(t * 6) * .2; m.opacity = .92;
-    } else if (it.container === 'trunk' && isOut(it)) {
-      m.emissive.setHex(0xaa0000); m.emissiveIntensity = .5 + Math.sin(t * 8) * .45; m.opacity = 1;
-    } else { m.emissive.setHex(0); m.opacity = 1; }
+    const { mats, edge } = it.mesh.userData;
+    let hexC = 0, k = 0;
+    if (it === S.active) { hexC = (it.z < D && !isOutAt(it)) ? 0x1d6b3c : 0x7a1010; k = .45 + Math.sin(t * 6) * .2; }
+    else if (it.container === 'trunk' && isOut(it)) { hexC = 0xaa0000; k = .5 + Math.sin(t * 8) * .45; }
+    edge.visible = it === S.active;
+    if (it._hex !== hexC || hexC) { for (const m of mats) { if (hexC) { m.emissive.setHex(hexC); m.emissiveIntensity = k; } else { m.emissive.setHex(m.userData.e0[0]); m.emissiveIntensity = m.userData.e0[1]; } } it._hex = hexC; }
   }
   const a = S.active, g = S.ghost;
   if (a && a.z < D) {

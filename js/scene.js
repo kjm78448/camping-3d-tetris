@@ -1,6 +1,8 @@
 // 3D 장면: 차량, 적재공간, 짐 메쉬, 애니메이션
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
+import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+import { buildCar, buildGear, groundTex } from './models.js';
 
 export const FLOOR = 7; // 적재함 바닥 높이 (칸, 70cm)
 
@@ -43,18 +45,7 @@ function itemTexture(item) {
   return t;
 }
 
-export function makeItemMesh(item) {
-  const [bx, by, bz] = item.base; // 칸 단위 (x, y, z)
-  const g = new THREE.BoxGeometry(bx - .06, by - .06, bz - .06);
-  const tex = itemTexture(item);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .75, metalness: .05, emissive: 0x000000, transparent: true });
-  const m = new THREE.Mesh(g, mat);
-  m.castShadow = true; m.receiveShadow = true;
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: .45 }));
-  m.add(edges);
-  m.userData.item = item;
-  return m;
-}
+export function makeItemMesh(item) { return buildGear(item); }
 
 // 장비 썸네일 이미지 생성 (하단 짐 더미용)
 let thumbR;
@@ -67,12 +58,12 @@ export function thumbnail(item) {
   sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.6));
   const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); sc.add(dl);
   const m = makeItemMesh(item); sc.add(m);
-  const r = Math.max(...item.base);
-  const cam = new THREE.PerspectiveCamera(30, 1, .1, 100);
-  cam.position.set(r * 1.5, r * 1.25, r * 1.9); cam.lookAt(0, 0, 0);
+  const r = Math.hypot(...item.base) / 2;
+  const cam = new THREE.PerspectiveCamera(30, 1, .1, 200);
+  cam.position.set(r * 2.2, r * 2.0, r * 2.8); cam.lookAt(0, 0, 0);
   thumbR.render(sc, cam);
   const url = thumbR.domElement.toDataURL('image/png');
-  m.geometry.dispose(); m.material.map.dispose(); m.material.dispose();
+  m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(x => { x.map && x.map.dispose(); x.dispose(); }); } });
   return url;
 }
 
@@ -105,7 +96,9 @@ export class World {
     this.camera = new THREE.PerspectiveCamera(42, 1, .5, 800);
     this.controls = new OrbitControls(this.camera, r.domElement);
     Object.assign(this.controls, { enableDamping: true, enablePan: false, minDistance: 14, maxDistance: 90, maxPolarAngle: 1.48 });
-    sc.add(new THREE.HemisphereLight(0xeaf6ff, 0x5b6b3a, 1.3));
+    sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+    sc.environmentIntensity = .55;
+    sc.add(new THREE.HemisphereLight(0xeaf6ff, 0x5b6b3a, .9));
     const sun = this.sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
     sun.position.set(40, 70, 50); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -123,9 +116,9 @@ export class World {
 
   buildGround() {
     const sc = this.scene;
-    const g = new THREE.Mesh(new THREE.CircleGeometry(400, 48), new THREE.MeshStandardMaterial({ color: 0x7f9a4e, roughness: 1 }));
+    const g = new THREE.Mesh(new THREE.CircleGeometry(400, 48), new THREE.MeshStandardMaterial({ map: groundTex('#7f9a4e', ['#5f7d38', '#9bb565', '#6c8a40', '#b5b06a'], 2600, 60), roughness: 1 }));
     g.rotation.x = -Math.PI / 2; g.receiveShadow = true; sc.add(g);
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(36, 600), new THREE.MeshStandardMaterial({ color: 0xb9a888, roughness: 1 }));
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(36, 600), new THREE.MeshStandardMaterial({ map: (() => { const t = groundTex('#b9a888', ['#8f7f62', '#d6c7a6', '#7d6c52', '#ece0c4'], 3000, 1); t.repeat.set(3, 50); return t; })(), roughness: 1 }));
     road.rotation.x = -Math.PI / 2; road.position.set(0, .02, -200); road.receiveShadow = true; sc.add(road);
     const trunkM = new THREE.MeshStandardMaterial({ color: 0x5b4030 });
     const leafM = [0x2f5d3a, 0x3c6e3f, 0x24502f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .9 }));
@@ -156,66 +149,12 @@ export class World {
   buildCar(car, dims) {
     if (this.car) this.scene.remove(this.car);
     const [W, D, H] = dims;
-    const g = this.car = new THREE.Group();
+    const c = buildCar(car, dims, FLOOR);
+    const g = this.car = c.group;
     this.scene.add(g);
-    const cw = Math.max(car.width, W + 5), L = car.length;
-    const roofY = FLOOR + H + .6, beltY = FLOOR + H * .42 + 1;
-    const t = (cw - W) / 2;
-    const paint = new THREE.MeshStandardMaterial({ color: car.color, roughness: .35, metalness: .45 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: .8 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .6 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: .05, metalness: .2, transparent: true, opacity: .22, depthWrite: false });
-    const red = new THREE.MeshStandardMaterial({ color: 0xc81d25, emissive: 0x550000, roughness: .3 });
-    const cz = -D - 2; // 적재공간 앞 끝(시트 뒤)
-    // 앞쪽 차체
-    box(cw, beltY - 2.6, L + cz, paint, 0, (beltY + 2.6) / 2, (cz - L) / 2, g);
-    // 적재부 옆판과 바닥
-    box(t, beltY - 2.6, -cz, paint, -(W + t) / 2, (beltY + 2.6) / 2, cz / 2, g);
-    box(t, beltY - 2.6, -cz, paint, (W + t) / 2, (beltY + 2.6) / 2, cz / 2, g);
-    box(W, FLOOR - 2.6, -cz, dark, 0, (FLOOR + 2.6) / 2, cz / 2, g);
-    // 범퍼, 번호판
-    box(cw + .4, 2.6, 1.4, trim, 0, 3.6, .3, g);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.2), new THREE.MeshBasicMaterial({ map: labelTexture('캠핑 1234', 256, 60, '#f7f7f2', '#1b2a4a') }));
-    plate.position.set(0, 3.7, 1.02); g.add(plate);
-    // 테일램프 (옆판)
-    box(t * .8, 1.2, .3, red, -(W + t) / 2, beltY - .9, .05, g);
-    box(t * .8, 1.2, .3, red, (W + t) / 2, beltY - .9, .05, g);
-    // 윗부분: 유리 + 필러 + 루프
-    const hood = 12;
-    const cabL = L - hood;
-    box(.25, roofY - beltY, cabL, glass, -cw / 2 + .3, (roofY + beltY) / 2, -cabL / 2, g);
-    box(.25, roofY - beltY, cabL, glass, cw / 2 - .3, (roofY + beltY) / 2, -cabL / 2, g);
-    box(cw - .6, roofY - beltY, .25, glass, 0, (roofY + beltY) / 2, -cabL, g);
-    for (const s of [-1, 1]) for (const z of [-.4, cz, -cabL * .55, -cabL + .4]) box(.7, roofY - beltY, .7, paint, s * (cw / 2 - .4), (roofY + beltY) / 2, z, g);
-    // 루프: 적재공간 위는 반투명(짐이 보이도록), 나머지는 차체색
-    this.roofMat = paint.clone(); this.roofMat.transparent = true; this.roofMat.opacity = .18; this.roofMat.depthWrite = false;
-    box(cw - .4, .7, cabL + cz, paint, 0, roofY + .35, (cz - cabL) / 2, g);
-    box(cw - .4, .7, -cz, this.roofMat, 0, roofY + .35, cz / 2, g);
-    for (const s of [-1, 1]) box(.4, .5, cabL * .7, trim, s * (cw / 2 - 1.5), roofY + .95, -cabL / 2, g);
-    // 시트 등받이
-    const seat = new THREE.MeshStandardMaterial({ color: 0x3a3330, roughness: .9 });
-    box(W - .4, H * .7, 1.4, seat, 0, FLOOR + H * .35, cz + .3, g);
-    box(W - .4, 1.5, 6, seat, 0, FLOOR + .75, cz - 3, g);
-    // 바퀴
-    const wheelG = new THREE.CylinderGeometry(3.3, 3.3, 2.2, 22); wheelG.rotateZ(Math.PI / 2);
-    const rimG = new THREE.CylinderGeometry(1.9, 1.9, 2.3, 10); rimG.rotateZ(Math.PI / 2);
-    const rimM = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .8, roughness: .3 });
-    this.wheels = [];
-    for (const z of [-8, -L + 10]) for (const s of [-1, 1]) {
-      const w = new THREE.Group(); w.position.set(s * (cw / 2 - 1.1), 3.3, z);
-      const tire = new THREE.Mesh(wheelG, dark); tire.castShadow = true; w.add(tire);
-      w.add(new THREE.Mesh(rimG, rimM)); g.add(w); this.wheels.push(w);
-    }
-    // 테일게이트 (지붕 뒤쪽 경첩)
-    const tg = this.tailgate = new THREE.Group(); tg.position.set(0, roofY, .2); g.add(tg);
-    const gateH = roofY - (FLOOR - .4);
-    this.gateMats = [paint.clone(), glass.clone()];
-    const lowH = gateH - (roofY - beltY);
-    const low = box(cw - .6, lowH, .5, this.gateMats[0], 0, -gateH + lowH / 2, .25, tg);
-    box(cw - .6, roofY - beltY, .35, this.gateMats[1], 0, -(roofY - beltY) / 2, .2, tg);
-    this.gateLight = box(cw * .7, .5, .3, red, 0, -gateH + lowH - .6, .55, tg); this.gateLight.visible = false;
-    low.castShadow = false;
-    tg.rotation.x = -1.72;
+    this.tailgate = c.tailgate; this.wheels = c.wheels; this.roofMat = c.roofMat;
+    this.gateMats = c.gateMats; this.gateLight = c.gateLight;
+    const roofY = c.roofY, cw = c.cw;
     this.setGateFade(true);
     // 적재공간 가이드
     const guide = this.guide = new THREE.Group(); g.add(guide);
@@ -247,7 +186,9 @@ export class World {
   }
 
   setGateFade(fade) {
-    for (const m of this.gateMats) { m.transparent = true; m.opacity = fade ? (m === this.gateMats[0] ? .3 : .12) : (m === this.gateMats[0] ? 1 : .35); m.depthWrite = !fade; }
+    const [body, gl] = this.gateMats;
+    body.transparent = true; body.opacity = fade ? .28 : 1; body.depthWrite = !fade;
+    gl.opacity = fade ? .1 : .32;
   }
 
   home(view = 'rear') {
@@ -310,8 +251,8 @@ export class World {
     const r = this.renderer.domElement.getBoundingClientRect();
     const v = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     const rc = new THREE.Raycaster(); rc.setFromCamera(v, this.camera);
-    const hit = rc.intersectObjects(meshes, false)[0];
-    return hit ? hit.object : null;
+    const hit = rc.intersectObjects(meshes.map(m => m.userData.hit), false)[0];
+    return hit ? hit.object.userData.root : null;
   }
 
   // 카메라 방향 기준 조이스틱 -> 격자 축
@@ -324,7 +265,7 @@ export class World {
 
   closeAndDrive(done) {
     this.setGateFade(false);
-    this.roofMat.opacity = 1; this.roofMat.depthWrite = true; this.gateLight.visible = true;
+    this.roofMat.opacity = 1; this.roofMat.depthWrite = true; this.gateLight.visible = true; this.gateLight.userData.also.visible = true;
     this.guide.visible = false;
     const tg = this.tailgate;
     this.tween(1100, k => { tg.rotation.x = -1.72 * (1 - k); }, () => {
@@ -334,7 +275,7 @@ export class World {
         this.tween(3600, (e, k) => {
           const z = -(k * k) * 260;
           this.car.position.z = z;
-          for (const w of this.wheels) w.rotation.x -= .05 + k * .6;
+          for (const w of this.wheels) w.rotation.x += .05 + k * .6;
           this.controls.target.set(0, 10, z * .55 - 6);
           this.camera.position.set(camFrom.x * (1 - k * .5), camFrom.y + k * 6, camFrom.z + z * .3);
         }, done);
