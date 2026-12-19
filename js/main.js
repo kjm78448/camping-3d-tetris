@@ -643,7 +643,20 @@ function bind() {
     else if (k === 'Backspace' || k === 'Delete') toPile();
   });
 }
+/* ---------- 인트로 영상 ---------- */
+async function intro() {
+  const box = $('intro'), v = $('introV'), src = 'media/intro.mp4';
+  try { const r = await fetch(src, { method: 'HEAD' }); if (!r.ok) return; } catch { return; }
+  const close = () => { box.classList.add('out'); v.pause(); setTimeout(() => box.hidden = true, 500); };
+  v.src = src; box.hidden = false;
+  v.onended = close; v.onerror = close;
+  $('introSkip').onclick = close;
+  $('introSound').onclick = () => { v.muted = !v.muted; $('introSound').textContent = v.muted ? '소리 켜기' : '소리 끄기'; v.play().catch(() => {}); };
+  v.play().catch(() => { box.onclick = e => { if (e.target === v) v.play(); }; });
+}
+
 bind();
+intro();
 
 window.__game = S; // 디버그용
 window.__api = { select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };
