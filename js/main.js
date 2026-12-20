@@ -1,8 +1,8 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220g';
-import { playIntro } from './intro.js?v=1220i';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220g';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220h';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220j';
+import { playIntro } from './intro.js?v=1220j';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220j';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220j';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -396,8 +396,7 @@ const RW = ROOFBOX[0], RD = ROOFBOX[1], RHh = ROOFBOX[2];
 
 function enterGame(sameSetup) {
   const s = S.setup;
-  document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
-  $('game').classList.add('on');
+  showScreen('game');
   if (!S.world) {
     S.world = new World($('view'));
     S.world.onTick = tick;
@@ -726,6 +725,7 @@ function bind() {
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
   $('noticeBtn').onclick = showNotice;
+  $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
   resetSetup();
   $('go').onclick = () => enterGame();
@@ -748,16 +748,14 @@ function bind() {
     if (e.target.id === 'again' || e.target.id === 'next') {
       $('modal').hidden = true;
       if (e.target.id === 'next') S.level = Math.min(MAX_LEVEL, S.setup.level + 1);
-      document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
-      $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
+      showScreen('setup'); resetSetup();
     }
     if (e.target.id === 'cert') showCert();
     if (e.target.id === 'logout') { S.be?.logout?.(); location.reload(); }
     if (e.target.id === 'close') $('modal').hidden = true;
     if (e.target.id === 'certClose') {
       $('modal').hidden = true;
-      document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
-      $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
+      showScreen('setup'); resetSetup();
     }
   };
   // 키보드 (PC)
@@ -774,6 +772,16 @@ function bind() {
     else if (k === 'Backspace' || k === 'Delete') toPile();
   });
 }
+/* ---------- 화면 전환과 아래 메뉴 ---------- */
+const TABS = ['setup', 'my', 'story', 'trend'];
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === id));
+  const tab = TABS.includes(id);
+  $('tabbar').hidden = !tab; document.body.classList.toggle('hasTabs', tab);
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  window.scrollTo(0, 0);
+}
+
 /* ---------- 로그인한 사람 / 수료증 ---------- */
 function drawUser() {
   const p = S.prog; if (!p) return;
@@ -834,7 +842,7 @@ function signedIn(p, be) {
   p.cleared = Array.isArray(p.cleared) ? p.cleared : []; p.best = p.best || {};
   S.coins = p.coins ?? 300; $('coinN').textContent = S.coins;
   S.level = nextLevel(p);
-  $('setup').classList.add('on');
+  showScreen('setup');
   drawUser(); resetSetup(); window.scrollTo(0, 0);
 }
 

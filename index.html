@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1220i">
+<link rel="stylesheet" href="css/style.css?v=1220j">
 </head>
 <body>
 
@@ -71,6 +71,46 @@
   <div class="startbar"><button id="go" class="big" disabled>게임을 시작하겠습니다</button></div>
 </section>
 
+<!-- My캠핑 / 스토리 / 트랜드 (준비 중) -->
+<section id="my" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>My캠핑</span></div></header>
+  <div class="soon">
+    <div class="soonIco">🚙</div>
+    <h2>내 차와 내 장비로 미리 실어 보기</h2>
+    <p>내 차량과 가지고 있는 캠핑 장비를 등록해 두고, 출발 전에 트렁크에 어떻게 실을지 3D로 시뮬레이션해요. 제원이 없는 장비는 가로·세로·높이를 직접 넣어 저장할 수 있어요.</p>
+    <ul><li>내 차량 등록 (시트 폴딩 상태별 적재공간)</li><li>내 장비 보관함 (직접 크기 입력)</li><li>싣기 시뮬레이션과 배치 저장</li></ul>
+    <span class="badge">준비 중</span>
+  </div>
+</section>
+<section id="story" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>스토리</span></div></header>
+  <div class="soon">
+    <div class="soonIco">📖</div>
+    <h2>캠핑 짐싣기 이야기</h2>
+    <p>캠퍼들의 짐싣기 노하우와 캠핑 이야기를 모아 보는 공간이에요.</p>
+    <ul><li>차종별 짐싣기 꿀팁</li><li>캠퍼들의 실제 적재 사진과 후기</li><li>게임 수료자 명예의 전당</li></ul>
+    <span class="badge">준비 중</span>
+  </div>
+</section>
+<section id="trend" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div></header>
+  <div class="soon">
+    <div class="soonIco">🔥</div>
+    <h2>요즘 뜨는 캠핑 장비</h2>
+    <p>쇼핑몰과 캠핑 카페에서 인기 있는 캠핑 용품을 모아, 리뷰와 판매량을 비교하고 구매처로 바로 갈 수 있게 보여 드릴 예정이에요.</p>
+    <ul><li>분야별 인기 순위 (텐트, 타프, 의자 등)</li><li>리뷰·판매량 비교</li><li>구매 사이트 연결</li></ul>
+    <span class="badge">준비 중</span>
+  </div>
+</section>
+
+<!-- 아래 메뉴 -->
+<nav class="tabbar" id="tabbar" hidden aria-label="메뉴">
+  <button data-tab="setup" class="on"><i>🎮</i><span>게임</span></button>
+  <button data-tab="my"><i>🚙</i><span>My캠핑</span></button>
+  <button data-tab="story"><i>📖</i><span>스토리</span></button>
+  <button data-tab="trend"><i>🔥</i><span>트랜드</span></button>
+</nav>
+
 <!-- 3. 게임 -->
 <section id="game" class="screen">
   <div id="view">
@@ -114,6 +154,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1220i"></script>
+<script type="module" src="js/main.js?v=1220j"></script>
 </body>
 </html>
