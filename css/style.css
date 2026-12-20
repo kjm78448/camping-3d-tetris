@@ -50,6 +50,7 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .reel.blank{color:#8a8f98}
 .reel::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.28),transparent 30%,transparent 70%,rgba(0,0,0,.28))}
 .reel.blur .strip{filter:blur(1.2px)}
+.strip div{-webkit-font-smoothing:antialiased}
 .strip.roll{animation:roll .42s linear infinite}
 @keyframes roll{from{transform:translateY(0)}to{transform:translateY(var(--loop))}}
 .reel.hit{animation:hit .4s}

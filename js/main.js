@@ -241,7 +241,7 @@ function spinReels(r, done) {
     const n = Math.max(4, Math.round((SPEED * (T - DECEL) + SPEED * DECEL / 3) / RH)) + 1;
     const list = Array.from({ length: n - 1 }, (_, k) => k === 0 ? el.lastElementChild?.textContent || pick(r.pools[ci]) : pick(r.pools[ci])).concat(v);
     el.innerHTML = list.map(x => `<div>${esc(x)}</div>`).join('');
-    el.style.transition = 'none'; el.style.transform = 'translateY(0)';
+    el.style.transition = 'none'; el.style.transform = 'translateY(0)'; el.style.filter = '';
     const F = (n - 1) * RH, v0 = F / ((T - DECEL) + DECEL / 3), F1 = v0 * (T - DECEL);
     return { el, reel, ci, T, F, F1, v0, stopped: false };
   });
@@ -257,6 +257,14 @@ function spinReels(r, done) {
       else if (t < R.T + 260) { const k = (t - R.T) / 260; y = R.F + Math.sin(k * Math.PI * 2) * 7 * (1 - k); fast = false; } // 멈출 때 살짝 튕김
       else {
         y = R.F; R.stopped = true;
+      }
+      if (R.stopped) {
+        // 멈춘 뒤에는 이동값과 흐림을 모두 없애서 글자가 또렷하게 보이게
+        const last = R.el.lastElementChild;
+        R.el.replaceChildren(last);
+        R.el.style.transform = 'none'; R.el.style.filter = 'none';
+        R.reel.classList.remove('blur');
+        continue;
       }
       if (!R.stopped && t >= R.T && !R.landed) { R.landed = true; R.reel.classList.add('hit'); burst('spark', 20 + R.ci * 30, 30, 8); }
       R.el.style.transform = `translateY(${-y}px)`;
