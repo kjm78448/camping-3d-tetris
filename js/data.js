@@ -4,7 +4,7 @@
 // 공식 제원(L) 과 실측 리뷰를 바탕으로 박스 형태로 단순화한 "추정치"입니다.
 // 캠핑용품 포장 크기·무게도 제조사 공개값과 판매 페이지를 참고한 "추정치"입니다.
 
-import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1220v';
+import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1220x';
 
 export const CELL = 10; // 게임 격자 1칸 = 10cm
 

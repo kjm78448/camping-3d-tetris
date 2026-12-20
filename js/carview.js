@@ -2,7 +2,19 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv } from './suv.js?v=1220v';
+import { buildSuv, cargoOf } from './suv.js?v=1220x';
+
+function label(text, color) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 72;
+  const x = c.getContext('2d');
+  x.fillStyle = 'rgba(15,20,30,.88)'; x.strokeStyle = color; x.lineWidth = 4;
+  x.beginPath(); x.roundRect(4, 8, 312, 56, 14); x.fill(); x.stroke();
+  x.fillStyle = '#eef2f7'; x.font = 'bold 28px "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 160, 37);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+  sp.scale.set(1.5, .34, 1); sp.renderOrder = 10; return sp;
+}
+const edges = (w, h, d, color, op = .8) => new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthTest: false }));
 
 const FOLD = 1.46, FOLD_MS = 1600, GATE_MS = 1100;
 
@@ -57,7 +69,34 @@ export class CarViewer {
     Object.assign(this.goal, { f2: this.state.f2, f3: this.state.f3, gate: this.goal.gate });
     this.state.gate = this.goal.gate;
     this.apply();
+    this.buildDims(this.dimFold);
   }
+  // 3D 공간에 제원 표시: 전장·전폭·전고·축거 + 지금 시트 상태의 적재 공간
+  buildDims(fold) {
+    this.dimFold = fold;
+    if (this.dims) this.scene.remove(this.dims);
+    const v = this.v; if (!v) return;
+    const g = this.dims = new THREE.Group(); g.visible = !!this.dimsOn; this.scene.add(g);
+    const L = v.L / 1000, W = v.W / 1000, H = v.H / 1000, hL = L / 2, hW = W / 2;
+    const box = edges(W, H, L, 0x60a5fa, .7); box.position.y = H / 2; g.add(box);
+    const lb = (t, c, x, y, z) => { const s = label(t, c); s.position.set(x, y, z); g.add(s); };
+    lb(`전장 ${v.L.toLocaleString()}mm`, '#60a5fa', hW + .5, .25, 0);
+    lb(`전폭 ${v.W.toLocaleString()}mm`, '#34d399', 0, .25, -hL - .55);
+    lb(`전고 ${v.H.toLocaleString()}mm`, '#fbbf24', -hW - .5, H / 2, -hL);
+    const frontZ = hL - v.frontOH, rearZ = frontZ - v.WB / 1000;
+    const wb = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hW + .08, .05, rearZ), new THREE.Vector3(hW + .08, .05, frontZ)]), new THREE.LineBasicMaterial({ color: 0xa78bfa, depthTest: false }));
+    g.add(wb);
+    lb(`축거 ${v.WB.toLocaleString()}mm`, '#a78bfa', hW + .3, H + .3, (frontZ + rearZ) / 2);
+    if (fold) {
+      const c = cargoOf(v), [cw, cd, ch] = fold.dims.map(x => x / 100);
+      const cb = edges(cw, ch, cd, 0xff7a1a, .95); cb.position.set(0, c.floor + ch / 2, c.cavBackZ + cd / 2); g.add(cb);
+      const fill = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .12, depthWrite: false }));
+      fill.position.copy(cb.position); g.add(fill);
+      lb(`적재 ${fold.dims[0]}×${fold.dims[1]}×${fold.dims[2]}cm`, '#ff7a1a', 0, c.floor + ch + .35, c.cavBackZ + cd / 2);
+    }
+  }
+  set showDims(on) { this.dimsOn = on; if (this.dims) this.dims.visible = on; }
+  get showDims() { return !!this.dimsOn; }
   setColor(hex) {
     if (!this.car) return;
     this.car.paintMat.color.set(hex); this.car.gatePaint?.color.set(hex);

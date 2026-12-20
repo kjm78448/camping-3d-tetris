@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1220v">
+<link rel="stylesheet" href="css/style.css?v=1220x">
 </head>
 <body>
 
@@ -74,24 +74,23 @@
 <!-- My캠핑 / 스토리 / 트랜드 (준비 중) -->
 <section id="my" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>My캠핑</span></div></header>
-  <nav class="mySeg"><button data-t="car" class="on">🚙 내 차량</button><button data-t="store">📦 나의 창고</button><button data-t="sim">🧳 실어 보기</button></nav>
+  <nav class="mySeg"><button data-t="car" class="on">🚙 내 차량</button><button data-t="store">📦 나의 창고</button><button data-t="sim">🧳 연습하기</button></nav>
 
   <div id="my_store" hidden>
     <div class="meStats my3" id="myStats"></div>
-    <div id="myList"></div>
-    <div class="myBtns"><button id="addOpen" class="big">＋ 장비 담기</button><button id="customOpen" class="sub">✏️ 직접 입력</button></div>
-    <div id="addBox" class="myBox" hidden>
-      <label>분류 <select id="addCat"></select></label>
-      <div id="addList" class="addList"></div>
-    </div>
-    <div id="customBox" class="myBox" hidden>
+    <div class="room" id="room"></div>
+    <div id="shelfPick" class="shelfPick" hidden></div>
+    <h3 class="myCat">장비 담기</h3>
+    <div class="myBox">
+      <div class="catChips" id="addCats"></div>
       <form id="customForm" class="acForm">
         <label>장비 이름<input name="name" maxlength="20" required placeholder="예: 우리집 접이식 박스"></label>
-        <label>분류<select name="cat" id="customCat"></select></label>
         <div class="dims3"><label>가로 cm<input name="w" type="number" inputmode="decimal" min="1" max="300" required></label><label>세로 cm<input name="dd" type="number" inputmode="decimal" min="1" max="300" required></label><label>높이 cm<input name="h" type="number" inputmode="decimal" min="1" max="300" required></label></div>
         <label>무게 kg<input name="kg" type="number" inputmode="decimal" min="0" max="200" step="0.1"></label>
-        <button class="big" type="submit">창고에 담기</button>
+        <button class="big" type="submit">직접 입력한 장비 담기</button>
       </form>
+      <p class="addHint">목록에 있는 장비라면 아래에서 바로 고르세요.</p>
+      <div id="addList" class="addList"></div>
     </div>
   </div>
 
@@ -118,14 +117,21 @@
   </div>
 
   <div id="my_sim" hidden>
+    <div id="myView" class="myView simView"></div>
     <div class="myBox simSel">
       <label>차량 <select id="simCar"></select></label>
       <div class="carRow"><span>시트</span><div class="foldBtns" id="simFoldBtns"></div></div>
       <p class="foldInfo" id="simFoldInfo"></p>
     </div>
+    <h3 class="myCat">가져갈 캠핑장비 <small id="tripN"></small></h3>
+    <div id="tripList" class="tripList"></div>
     <div id="simOut"></div>
-    <div id="myView" class="myView" hidden></div>
-    <div id="simAll" class="simAll"></div>
+    <h3 class="myCat">나의 창고에서 고르기</h3>
+    <div id="tripStore"></div>
+    <details class="tripMore" id="tripMore"><summary>＋ 창고에 없는 장비 추가하기</summary>
+      <div class="catChips" id="tripCats"></div>
+      <div id="tripAddList" class="addList"></div>
+    </details>
   </div>
 </section>
 <section id="story" class="screen page">
@@ -203,6 +209,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1220v"></script>
+<script type="module" src="js/main.js?v=1220x"></script>
 </body>
 </html>

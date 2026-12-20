@@ -1,12 +1,12 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1220v';
-import { CarViewer } from './carview.js?v=1220v';
+import { cells, carDims, autoPack } from './pack.js?v=1220x';
+import { CarViewer } from './carview.js?v=1220x';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function initMyCamp(deps) {
-  const { CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, getProg, save, toast } = deps;
+  const { CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, getProg, save, toast, startPractice } = deps;
   const $ = id => document.getElementById(id);
   const root = $('my');
   let tab = 'car', world = null, carWorld = null, sim = null, sel = null; // sim/sel: { ci, fi, color }
@@ -46,32 +46,45 @@ export function initMyCamp(deps) {
     if (tab === 'store') drawStore(); else if (tab === 'car') drawCar(); else drawSim();
   }
 
+  // 창고: 방 안 5단 선반 3개. 큰 장비는 아래 칸부터 올려요.
+  let addCat = 'tent', pickId = null, tripCat = 'tent';
+  const vol = g => g.d[0] * g.d[1] * g.d[2];
   function drawStore() {
     const m = my(), list = m.gear;
     const n = list.reduce((a, g) => a + g.n, 0), kg = list.reduce((a, g) => a + g.kg * g.n, 0);
-    const L = list.reduce((a, g) => a + g.d[0] * g.d[1] * g.d[2] / 1000 * g.n, 0);
+    const L = list.reduce((a, g) => a + vol(g) / 1000 * g.n, 0);
     $('myStats').innerHTML = `<div><small>장비</small><b>${n}개</b></div><div><small>무게</small><b>${kg.toFixed(1)}kg</b></div><div><small>부피</small><b>${Math.round(L)}L</b></div>`;
-    const byCat = CATS.map(c => ({ c, items: list.filter(g => (catOf(g.cat).id) === c.id) })).filter(x => x.items.length);
-    $('myList').innerHTML = list.length ? byCat.map(({ c, items }) => `
-      <h3 class="myCat">${esc(c.name)} <small>${items.reduce((a, g) => a + g.n, 0)}</small></h3>
-      ${items.map(g => `<div class="pk myItem" data-id="${esc(g.id)}">
+    const RACKS = 3, TIERS = 5, PER = 2;
+    const slots = Array.from({ length: RACKS }, () => Array.from({ length: TIERS }, () => []));
+    const order = []; for (let t = TIERS - 1; t >= 0; t--) for (let r = 0; r < RACKS; r++) for (let k = 0; k < PER; k++) order.push([r, t]);
+    const sorted = list.slice().sort((a, b) => vol(b) - vol(a));
+    sorted.slice(0, order.length).forEach((g, i) => { const [r, t] = order[i]; slots[r][t].push(g); });
+    const more = sorted.length - order.length;
+    $('room').innerHTML = slots.map(rack => `<div class="rack">${rack.map(tier => `<div class="tier">${tier.length ? tier.map(g =>
+      `<button data-gid="${esc(g.id)}" class="${g.id === pickId ? 'on' : ''}" title="${esc(g.product)}"><img src="${thumbOf(g)}" alt="${esc(g.product)}">${g.n > 1 ? `<i>×${g.n}</i>` : ''}</button>`).join('') : '<em>·</em>'}</div>`).join('')}</div>`).join('')
+      + (more > 0 ? `<p class="roomMore">선반이 꽉 찼어요. 작은 장비 ${more}종은 선반 밖에 있어요.</p>` : list.length ? '' : '<p class="roomMore">선반이 비어 있어요. 아래에서 장비를 담아 보세요.</p>');
+    const g = list.find(x => x.id === pickId);
+    $('shelfPick').hidden = !g;
+    if (g) $('shelfPick').innerHTML = `<div class="pk myItem" data-id="${esc(g.id)}">
         <img src="${thumbOf(g)}" alt="">
-        <div><small>${esc(g.brand || '직접 입력')}${g.option ? ' · ' + esc(g.option) : ''}</small><b>${esc(g.product)}</b><span>${g.d.join('×')}cm · ${g.kg}kg</span></div>
+        <div><small>${esc(catOf(g.cat).name)} · ${esc(g.brand || '직접 입력')}${g.option ? ' · ' + esc(g.option) : ''}</small><b>${esc(g.product)}</b><span>${g.d.join('×')}cm · ${g.kg}kg</span></div>
         <div class="qty"><button data-a="minus" aria-label="하나 빼기">−</button><b>${g.n}</b><button data-a="plus" aria-label="하나 더">+</button></div>
-      </div>`).join('')}`).join('')
-      : '<p class="empty">아직 창고가 비어 있어요. 아래 "장비 담기"로 가지고 있는 장비를 넣어 보세요.</p>';
+      </div>`;
+    drawAddCat();
   }
 
+  const chips = (cur) => CATS.map(c => `<button data-cat="${c.id}" class="${c.id === cur ? 'on' : ''}">${esc(c.name)}</button>`).join('');
+  function catalog(cat) {
+    if (cat === 'etc') return OPTIONAL.map(o => ({ cat: 'etc', brand: o.brand, product: o.name, option: '', d: o.d, kg: o.kg }));
+    const rows = [], g = GEAR.find(x => x.id === cat);
+    g?.brands.forEach(b => b.products.forEach(p => p.options.forEach(o => rows.push({ cat, brand: b.brand, product: p.name, option: o.label, d: o.d, kg: o.kg, n: o.n || 1 }))));
+    return rows;
+  }
+  const rowsHtml = (rows, verb) => rows.map((r, i) => `<button class="addRow" data-i="${i}"><span><small>${esc(r.brand)}</small><b>${esc(r.product)}</b><em>${esc(r.option)}${r.option ? ' · ' : ''}${r.d.join('×')}cm · ${r.kg}kg</em></span><i>${verb}</i></button>`).join('');
   function drawAddCat() {
-    const sel = $('addCat').value || 'tent';
-    $('addCat').innerHTML = CATS.map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-    let rows = [];
-    if (sel === 'etc') rows = OPTIONAL.map(o => ({ cat: 'etc', brand: o.brand, product: o.name, option: '', d: o.d, kg: o.kg }));
-    else {
-      const g = GEAR.find(x => x.id === sel);
-      g.brands.forEach(b => b.products.forEach(p => p.options.forEach(o => rows.push({ cat: sel, brand: b.brand, product: p.name, option: o.label, d: o.d, kg: o.kg, n: o.n || 1 }))));
-    }
-    $('addList').innerHTML = rows.map((r, i) => `<button class="addRow" data-i="${i}"><span><small>${esc(r.brand)}</small><b>${esc(r.product)}</b><em>${esc(r.option)}${r.option ? ' · ' : ''}${r.d.join('×')}cm · ${r.kg}kg</em></span><i>담기</i></button>`).join('');
+    $('addCats').innerHTML = chips(addCat);
+    const rows = catalog(addCat);
+    $('addList').innerHTML = rows.length ? rowsHtml(rows, '담기') : '<p class="empty">이 분류는 목록이 없어요. 위에 직접 입력해 주세요.</p>';
     $('addList').rows = rows;
   }
 
@@ -144,49 +157,43 @@ export function initMyCamp(deps) {
       ? `지금 내 차: <b>${esc(CARS[ci].maker)} ${esc(CARS[ci].model)}</b> · ${esc(CARS[ci].folds[m.car.fold]?.label || '')}`
       : '먼저 내 차를 골라 주세요. 트렁크를 열고 시트를 접어 볼 수 있어요.';
     if (!viewer) viewer = new CarViewer($('carView'));
+    viewer.dimFold = f;
     if (viewKey !== car.id) { viewer.show(car.v, sel.color, f.fold2, f.fold3); viewKey = car.id; }
-    else { viewer.setColor(sel.color); viewer.setFold(f.fold2, f.fold3); }
+    else { viewer.setColor(sel.color); viewer.setFold(f.fold2, f.fold3); viewer.buildDims(f); }
+    viewer.showDims = specOn;
     if (specOn) drawSpec(car);
     $('carSpec').hidden = !specOn;
     drawCarBar(car);
   }
 
+  // 연습하기: 창고에서 이번에 가져갈 장비를 골라 실어 보기
+  const trip = () => { const m = my(); if (!m.trip) m.trip = { pick: {}, extra: [] }; return m.trip; };
+  const tripGear = () => {
+    const m = my(), t = trip();
+    for (const id of Object.keys(t.pick)) if (!m.gear.some(g => g.id === id)) delete t.pick[id];
+    return [...m.gear.filter(g => t.pick[g.id]).map(g => ({ g, ex: false })), ...t.extra.map(g => ({ g, ex: true }))];
+  };
   function drawSim() {
-    const m = my(), ci = carIdx(m.car);
+    const m = my(), ci = carIdx(m.car), t = trip();
     if (!sim) sim = ci >= 0 ? { ci, fi: m.car.fold, color: m.car.color } : { ci: 0, fi: CARS[0].folds.length - 1 };
     $('simCar').innerHTML = CARS.map((c, i) => `<option value="${i}"${i === sim.ci ? ' selected' : ''}>${i === ci ? '★ 내 차 · ' : ''}${esc(c.maker)} ${esc(c.model)}</option>`).join('');
     $('simFoldBtns').innerHTML = foldBtns(CARS[sim.ci], sim.fi);
     $('simFoldInfo').innerHTML = foldInfo(CARS[sim.ci].folds[sim.fi]);
-    const items = m.gear.flatMap(g => Array.from({ length: g.n }, (_, k) => Object.assign(toItem(g, k), { src: g })));
-    if (!items.length) { $('simOut').innerHTML = '<p class="empty">먼저 "나의 창고"에 장비를 담아 주세요.</p>'; $('myView').hidden = true; $('simAll').innerHTML = ''; return; }
-    run(items);
-    // 다른 차로 바꾸면? (같은 장비로 모든 차량·폴딩 비교)
-    const rows = [];
-    CARS.forEach((c, i) => c.folds.forEach((f, fi) => {
-      const [W, D, H] = carDims(c, fi), r = autoPack(items, W, D, H, f.wells);
-      rows.push({ i, fi, c, f, ok: r.left.length === 0, n: r.placed.length, fill: r.fill });
-    }));
-    // 차마다 '다 들어가는 가장 앞 단계 폴딩'을 대표로
-    const best = CARS.map((c, i) => {
-      const rs = rows.filter(r => r.i === i);
-      return rs.find(r => r.ok) || rs.slice().sort((a, b) => b.n - a.n)[0];
-    }).sort((a, b) => (b.ok - a.ok) || (b.n - a.n) || (a.fill - b.fill));
-    $('simAll').innerHTML = `<h3 class="myCat">차를 바꾼다면? <small>같은 장비 ${items.length}개 기준</small></h3>` + best.map(r => `
-      <button class="cmp${r.ok ? ' ok' : ''}${r.i === sim.ci ? ' cur' : ''}" data-ci="${r.i}" data-fi="${r.fi}">
-        <span><b>${r.i === ci ? '★ ' : ''}${esc(r.c.maker)} ${esc(r.c.model)}</b><small>${esc(r.f.label)}</small></span>
-        <em>${r.ok ? `다 들어가요 · ${r.fill}%` : `${r.n}/${items.length}개`}</em></button>`).join('');
-  }
-
-  function run(items) {
+    const tg = tripGear();
+    const n = tg.reduce((a, { g }) => a + g.n, 0), kg = tg.reduce((a, { g }) => a + g.kg * g.n, 0);
     const car = CARS[sim.ci], [W, D, H] = carDims(car, sim.fi);
-    const r = autoPack(items, W, D, H, car.folds[sim.fi].wells);
-    const kg = items.reduce((a, it) => a + it.kg, 0);
-    $('simOut').innerHTML = `
-      <div class="meStats my3"><div><small>실린 장비</small><b>${r.placed.length} / ${items.length}</b></div><div><small>트렁크 채움</small><b>${r.fill}%</b></div><div><small>총 무게</small><b>${kg.toFixed(1)}kg</b></div></div>
-      <p class="simMsg ${r.left.length ? 'bad' : 'good'}">${r.left.length ? `${r.left.length}개가 들어가지 않아요. 시트를 더 접거나 루프박스를 생각해 보세요.` : '모든 장비가 들어가요! 출발 준비 완료 🚙'}</p>
-      ${r.left.length ? `<div class="leftList">${r.left.map(it => `<span>${esc(it.product)} <small>${it.d.join('×')}</small></span>`).join('')}</div>` : ''}`;
-    $('myView').hidden = false;
-    show3d(car, [W, D, H], r);
+    show3d(car, [W, D, H], { placed: [] });
+    $('simOut').innerHTML = `<button id="practiceGo" class="big practiceGo"${n ? '' : ' disabled'}>${n ? `🧳 연습 시작 · 장비 ${n}개 (${kg.toFixed(1)}kg)` : '가져갈 장비를 체크하면 연습을 시작할 수 있어요'}</button>`;
+    $('tripN').textContent = n ? `${n}개` : '';
+    $('tripList').innerHTML = tg.length ? tg.map(({ g, ex }) => `<span class="${ex ? 'ex' : ''}">${esc(g.product)}${g.n > 1 ? ` ×${g.n}` : ''}<button data-untrip="${esc(g.id)}" aria-label="빼기">✕</button></span>`).join('')
+      : '<p class="empty">아래 창고 장비에 체크하면 여기에 모여요.</p>';
+    const byCat = CATS.map(c => ({ c, items: m.gear.filter(g => catOf(g.cat).id === c.id) })).filter(x => x.items.length);
+    $('tripStore').innerHTML = byCat.length ? byCat.map(({ c, items }) => `<h4 class="tripCat">${esc(c.name)}</h4>` + items.map(g => `
+      <label class="chk${t.pick[g.id] ? ' on' : ''}"><input type="checkbox" data-pick="${esc(g.id)}"${t.pick[g.id] ? ' checked' : ''}>
+        <img src="${thumbOf(g)}" alt=""><span><b>${esc(g.product)}${g.n > 1 ? ` ×${g.n}` : ''}</b><small>${g.d.join('×')}cm · ${g.kg}kg</small></span></label>`).join('')).join('')
+      : '<p class="empty">나의 창고가 비어 있어요. 아래 "창고에 없는 장비 추가하기"로 골라도 돼요.</p>';
+    $('tripCats').innerHTML = chips(tripCat);
+    const rows = catalog(tripCat); $('tripAddList').innerHTML = rowsHtml(rows, '추가'); $('tripAddList').rows = rows;
   }
 
   function show3d(car, dims, r) {
@@ -213,8 +220,27 @@ export function initMyCamp(deps) {
       else if (--g.n <= 0) { m.gear = m.gear.filter(x => x !== g); toast(`창고에서 뺐어요: ${g.product}`); }
       save(); drawStore(); return;
     }
-    const add = e.target.closest('.addRow');
+    const sh = e.target.closest('.tier button[data-gid]');
+    if (sh) { pickId = pickId === sh.dataset.gid ? null : sh.dataset.gid; drawStore(); return; }
+    const ac = e.target.closest('#addCats button[data-cat]');
+    if (ac) { addCat = ac.dataset.cat; drawAddCat(); return; }
+    const tc = e.target.closest('#tripCats button[data-cat]');
+    if (tc) { tripCat = tc.dataset.cat; drawSim(); return; }
+    const add = e.target.closest('#addList .addRow');
     if (add) { addGear($('addList').rows[+add.dataset.i]); return; }
+    const tadd = e.target.closest('#tripAddList .addRow');
+    if (tadd) {
+      const r = $('tripAddList').rows[+tadd.dataset.i], t = trip();
+      t.extra.push({ id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), cat: r.cat, brand: r.brand, product: r.product, option: r.option || '', d: r.d.map(Number), kg: +r.kg || 0, n: 1 });
+      save(); toast(`가져갈 장비에 추가: ${r.product}`); drawSim(); return;
+    }
+    if (e.target.id === 'practiceGo') {
+      const car = CARS[sim.ci], srcs = [];
+      for (const { g } of tripGear()) { const c = catOf(g.cat); for (let k = 0; k < g.n; k++) srcs.push({ key: g.id, cat: g.cat, catName: c.name, brand: g.brand || '내 장비', product: g.product, option: g.option || '', d: g.d, kg: g.kg, required: true, color: c.color, glyph: c.glyph }); }
+      startPractice({ car, fi: sim.fi, color: sim.color || car.color, srcs }); return;
+    }
+    const un = e.target.closest('[data-untrip]');
+    if (un) { const t = trip(), id = un.dataset.untrip; delete t.pick[id]; t.extra = t.extra.filter(x => x.id !== id); save(); drawSim(); return; }
     if (e.target.closest('#carPickBtn')) { $('carList').hidden = !$('carList').hidden; return; }
     const cg = e.target.closest('#carList button');
     if (cg) { sel = { ci: +cg.dataset.ci, fi: 0, color: CARS[+cg.dataset.ci].color }; $('carList').hidden = true; drawCar(); $('carView').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
@@ -238,17 +264,18 @@ export function initMyCamp(deps) {
     }
     const cmp = e.target.closest('.cmp');
     if (cmp) { const ci = +cmp.dataset.ci; sim = { ci, fi: +cmp.dataset.fi, color: carIdx(my().car) === ci ? my().car.color : CARS[ci].color }; drawSim(); $('myView').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    if (e.target.id === 'addOpen') { $('addBox').hidden = !$('addBox').hidden; if (!$('addBox').hidden) drawAddCat(); return; }
-    if (e.target.id === 'customOpen') { $('customBox').hidden = !$('customBox').hidden; $('customCat').innerHTML = CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join(''); return; }
   });
-  $('addCat').addEventListener('change', drawAddCat);
+  root.addEventListener('change', e => {
+    const pk = e.target.closest('input[data-pick]');
+    if (pk) { const t = trip(); if (pk.checked) t.pick[pk.dataset.pick] = true; else delete t.pick[pk.dataset.pick]; save(); drawSim(); }
+  });
   $('simCar').addEventListener('change', () => { const ci = +$('simCar').value, mc = my().car; sim = { ci, fi: CARS[ci].folds.length - 1, color: carIdx(mc) === ci ? mc.color : CARS[ci].color }; drawSim(); });
   $('customForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target, d = [f.w.value, f.dd.value, f.h.value].map(Number);
     if (d.some(v => !(v > 0 && v <= 300))) { toast('크기는 1~300cm로 넣어 주세요', 'bad'); return; }
-    addGear({ cat: f.cat.value, brand: '', product: f.name.value.trim() || '내 장비', option: '', d, kg: +f.kg.value || 0, custom: true });
-    f.reset(); $('customBox').hidden = true;
+    addGear({ cat: addCat, brand: '', product: f.name.value.trim() || '내 장비', option: '', d, kg: +f.kg.value || 0, custom: true });
+    f.reset();
   });
 
   return { show() { draw(); } };

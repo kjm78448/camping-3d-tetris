@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220v';
-import { playIntro } from './intro.js?v=1220v';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220v';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220v';
-import { wellsFor, wellsVolOf } from './pack.js?v=1220v';
-import { initMyCamp } from './mycamp.js?v=1220v';
-import { initStory } from './story.js?v=1220v';
-import { initTrend } from './trend.js?v=1220v';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220x';
+import { playIntro } from './intro.js?v=1220x';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220x';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220x';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220x';
+import { initMyCamp } from './mycamp.js?v=1220x';
+import { initStory } from './story.js?v=1220x';
+import { initTrend } from './trend.js?v=1220x';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -409,23 +409,23 @@ function enterGame(sameSetup) {
   S.ghost = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: .22, depthWrite: false }));
   S.ghost.visible = false; w.items.add(S.ghost);
   S.active = null; S.running = false; S.over = false;
-  S.time = levelCfg(s.level).time + s.bonusTime;
+  S.time = s.practice ? 0 : levelCfg(s.level).time + s.bonusTime;
   S.collapses = 0;
   $('carchip').innerHTML = `<b>${esc(s.car.maker)} ${esc(s.car.model)}</b><span>${esc(s.car.folds[s.fi].label)} · ${s.car.folds[s.fi].dims.join('×')}cm</span>`;
   $('roofBtn').hidden = !s.roof;
-  $('startInfo').innerHTML = `장비 <b>${S.items.length}개</b>를 <b>${fmt(S.time)}</b> 안에 싣고<br>완료를 눌러 트렁크를 닫으세요.${S.wells.length ? '<br><small>양옆의 회색 턱은 뒷바퀴 자리예요. 짐을 그 위에 올리거나 피해서 실으세요.</small>' : ''}`;
+  $('startInfo').innerHTML = s.practice ? `연습하기: 장비 <b>${S.items.length}개</b>를 시간 제한 없이 직접 실어 보세요.<br>아래 짐을 누르면 트렁크 앞으로 와요. 다 실으면 완료를 누르세요.` : `장비 <b>${S.items.length}개</b>를 <b>${fmt(S.time)}</b> 안에 싣고<br>완료를 눌러 트렁크를 닫으세요.${S.wells.length ? '<br><small>양옆의 회색 턱은 뒷바퀴 자리예요. 짐을 그 위에 올리거나 피해서 실으세요.</small>' : ''}`;
   $('startCover').hidden = false;
   $('ctrl').classList.add('off');
   drawTimer(); drawPile(); status();
 }
 
 function fmt(t) { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
-function drawTimer() { $('timer').textContent = fmt(S.time); $('timer').classList.toggle('urgent', S.running && S.time <= 20); }
+function drawTimer() { $('timer').textContent = S.setup?.practice ? '연습' : fmt(S.time); $('timer').classList.toggle('urgent', S.running && S.time <= 20); }
 
 function drawPile() {
   $('pile').innerHTML = S.items.map((it, i) => {
     const st = it === S.active ? 'active' : it.container || 'wait';
-    const tag = { active: '이동 중', trunk: '적재', roof: '루프박스', wait: it.required ? '필수' : '선택' }[st];
+    const tag = { active: '이동 중', trunk: '적재', roof: '루프박스', wait: S.setup?.practice ? '대기' : it.required ? '필수' : '선택' }[st];
     const out = it.container === 'trunk' && isOut(it);
     return `<button class="gear ${st}${out ? ' bad' : ''}${it.required ? '' : ' optional'}" data-i="${i}">
       <img src="${it.thumb}" alt=""><span class="tag">${out ? '공간 초과' : tag}</span>
@@ -577,17 +577,34 @@ function finish() {
   if (!S.running) return;
   if (S.active) { toast('이동 중인 짐을 먼저 내려놓으세요'); return; }
   const left = S.items.filter(i => i.required && !i.container);
-  if (left.length) { toast(`필수 장비 ${left.length}개가 아직 밖에 있어요`, 'bad'); return; }
+  if (left.length && !S.setup.practice) { toast(`필수 장비 ${left.length}개가 아직 밖에 있어요`, 'bad'); return; }
   const outs = S.items.filter(i => i.container === 'trunk' && isOut(i));
   if (outs.length) { toast(`튀어나온 짐 ${outs.length}개 때문에 문이 안 닫혀요`, 'bad'); return; }
   S.running = false; S.over = true; status();
   $('ctrl').classList.add('off');
+  if (S.setup.practice && left.length) return practiceResult();
   S.world.home('rear');
   S.world.closeAndDrive(() => result(true));
 }
 
+function practiceResult() {
+  const inN = S.items.filter(i => i.container).length, outN = S.items.length - inN;
+  const vol = S.items.filter(i => i.container === 'trunk').reduce((a, i) => a + i.base[0] * i.base[1] * i.base[2], 0);
+  const fill = Math.round(vol / (W * D * H - wellsVolOf(S.wells || [])) * 100);
+  $('modalCard').innerHTML = `
+    <h2>${outN ? '연습 끝!' : '다 실었어요! 출발 🚙'}</h2>
+    <ul class="res">
+      <li><span>실은 장비</span><b>${inN} / ${S.items.length}개</b></li>
+      <li><span>트렁크 채움</span><b>${fill}%</b></li>
+      <li><span>무너짐</span><b>${S.collapses}회</b></li>
+    </ul>
+    ${outN ? `<p>${outN}개는 싣지 못했어요. 시트를 더 접거나 짐을 바꿔 보세요.</p>` : ''}
+    <div class="btns"><button id="retry" class="big">다시 연습하기</button><button id="toMy">My캠핑으로</button></div>`;
+  openModal();
+}
 function result(win) {
   const s = S.setup;
+  if (s.practice) return practiceResult();
   const optN = S.items.filter(i => !i.required && i.container).length;
   const vol = S.items.filter(i => i.container === 'trunk').reduce((a, i) => a + i.base[0] * i.base[1] * i.base[2], 0);
   const fill = Math.round(vol / (W * D * H - wellsVolOf(S.wells || [])) * 100);
@@ -626,7 +643,7 @@ function result(win) {
 
 function tick(dt) {
   if (!S.items.length) return;
-  if (S.running) {
+  if (S.running && !S.setup.practice) {
     S.time -= dt;
     if (S.time <= 0) { S.time = 0; S.running = false; S.over = true; release(); status(); result(false); }
     drawTimer();
@@ -722,7 +739,7 @@ function bind() {
   $('noticeBtn').onclick = showNotice;
   trend = initTrend({ CARS, getProg: () => S.prog, save });
   story = initStory({ getBe: () => S.be, getProg: () => S.prog, toast });
-  myCamp = initMyCamp({ CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast });
+  myCamp = initMyCamp({ CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast, startPractice });
   $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
   resetSetup();
@@ -749,6 +766,7 @@ function bind() {
       showScreen('setup'); resetSetup();
     }
     if (e.target.id === 'cert') showCert();
+    if (e.target.id === 'toMy') { hideModal(); showScreen('my'); }
     if (e.target.id === 'logout') { Promise.resolve(S.be?.logout?.()).finally(() => location.reload()); }
     if (e.target.id === 'meAuto') S.be?.setAuto?.(e.target.checked);
     if (e.target.id === 'quit') {
@@ -780,7 +798,15 @@ function bind() {
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
 const TABS = ['setup', 'my', 'story', 'trend'];
 let myCamp = null, story = null, trend = null;
+// My캠핑 연습하기: 고른 차와 장비로 게임 화면을 시간 제한 없이 열어요
+function startPractice({ car, fi, color, srcs }) {
+  if (!S.setup.practice) S.savedSetup = S.setup;
+  S.setup = { practice: true, level: 1, bonusTime: 0, roof: false, car, fi, color,
+    rows: srcs.map(src => ({ kind: 'gear', n: 1, src })) };
+  enterGame();
+}
 function showScreen(id, fromNav) {
+  if (id !== 'game' && S.setup?.practice && S.savedSetup) { S.setup = S.savedSetup; S.savedSetup = null; }
   if (!fromNav) navTo(id);
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === id));
   const tab = TABS.includes(id);
@@ -875,7 +901,7 @@ function showNotice() {
       <li><b>바퀴 턱</b>트렁크 양옆 바닥의 회색 턱은 뒷바퀴 자리예요. 넓은 짐은 턱 위에 걸쳐 올리거나 턱 사이에 넣어야 해요.</li>
       <li><b>짐 싣기</b>장비를 누르면 트렁크 앞으로 와요. 조이스틱으로 옮기고 내려놓으세요. 아래 짐을 빼면 윗짐이 무너지고, 튀어나온 짐이 있으면 문이 닫히지 않아요.</li>
       <li><b>아이템 상점</b>경량 장비, 루프박스, 시트 추가 폴딩, 시간 추가를 코인으로 살 수 있어요.</li>
-      <li><b>참고</b>차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치예요.</li>
+      <li><b>참고</b>적재공간과 장비 크기는 공개 제원 등을 바탕으로 한 추정치예요.</li>
     </ul>
     <div class="btns"><button id="close2" class="big">확인</button></div>`;
   openModal();
