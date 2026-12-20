@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220x';
-import { playIntro } from './intro.js?v=1220x';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220x';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220x';
-import { wellsFor, wellsVolOf } from './pack.js?v=1220x';
-import { initMyCamp } from './mycamp.js?v=1220x';
-import { initStory } from './story.js?v=1220x';
-import { initTrend } from './trend.js?v=1220x';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220y';
+import { playIntro } from './intro.js?v=1220y';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220y';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220y';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220y';
+import { initMyCamp } from './mycamp.js?v=1220y';
+import { initStory } from './story.js?v=1220y';
+import { initTrend } from './trend.js?v=1220y';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];

@@ -510,16 +510,35 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 /* 공지·내 정보: 테두리 없는 글자 버튼 */
 .menu button{background:none;border:0;box-shadow:none;padding:4px 8px;color:#ffe08a;font-size:15px;font-weight:800}
 /* 나의 창고: 5단 선반 3개 */
-.room{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 10px 0;border-radius:16px;background:linear-gradient(180deg,#e9dcc0 0,#dccaa4 82%,#b99b6c 82%,#a8875a 100%);margin-bottom:10px}
-.rack{display:flex;flex-direction:column;border:5px solid #7a5230;border-bottom-width:8px;border-radius:4px;background:#5b3a20;margin-bottom:14px}
-.tier{height:58px;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 2px 2px;background:linear-gradient(180deg,#3f2814,#5b3a20);border-bottom:6px solid #a8744a;position:relative;overflow:hidden}
-.tier:last-child{border-bottom:0}
-.tier button{position:relative;padding:0;min-height:0;width:50px;height:52px;background:none;border:0;box-shadow:none;flex:0 1 auto}
-.tier img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.tier button i{position:absolute;right:0;top:0;font-style:normal;font-size:10px;font-weight:900;background:var(--fire);color:#fff;border-radius:8px;padding:0 4px}
-.tier button.on{outline:2px solid var(--gold);border-radius:8px}
-.tier em{font-style:normal;color:#e9dcc0;font-size:11px;opacity:.5;align-self:center}
-.roomMore{grid-column:1/-1;text-align:center;font-size:12px;color:#5b3a20;margin:-6px 0 8px}
+.room{border-radius:16px;background:linear-gradient(180deg,#d9d2c2 0,#cfc6b2 88%,#b8a98c 88%,#a7977a 100%);margin-bottom:10px;padding:8px 0 10px;overflow:hidden}
+.roomScroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 10px}
+.roomIn{display:flex;align-items:flex-end;gap:14px;width:max-content;padding-bottom:22px}
+.rk{position:relative;flex:none}
+.rk .post{position:absolute;bottom:0;top:0;width:8px;background:linear-gradient(90deg,#2a2d31,#4a4f55 45%,#1f2226);border-radius:2px;z-index:3}
+.rk .post.l{left:0}.rk .post.r{right:0}
+.rk .post::after{content:'';position:absolute;inset:4px 2px;background:repeating-linear-gradient(180deg,transparent 0 6px,rgba(0,0,0,.55) 6px 8px);opacity:.5}
+.rk .shelf{position:absolute;left:8px;right:8px;height:0}
+.rk .board{position:absolute;left:-4px;right:-4px;bottom:0;height:6px;background:linear-gradient(180deg,#5a5f66,#2b2f34);border-radius:1px;box-shadow:0 3px 4px rgba(0,0,0,.35);z-index:2}
+.rk .load{position:absolute;left:0;right:0;height:0}
+.gbox{position:absolute;padding:0;min-height:0;border-radius:4px;background:color-mix(in srgb,var(--c) 30%,#2a2a2a);border:1px solid rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center}
+.gbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.95}
+.gbox span{position:relative;font-size:9px;font-weight:800;line-height:1.05;text-shadow:0 1px 2px #000;padding:1px 2px;max-height:100%;overflow:hidden;align-self:flex-end;background:rgba(0,0,0,.35);border-radius:3px;margin-bottom:1px}
+.gbox.on{outline:3px solid var(--gold);z-index:4}
+.rk .clr{position:absolute;right:2px;bottom:8px;font-size:9px;color:rgba(0,0,0,.35);z-index:1}
+.rk .grip{position:absolute;left:50%;transform:translate(-50%,50%);bottom:3px;z-index:5;background:var(--fire);color:#fff;font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px;cursor:ns-resize;touch-action:none;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.rk.unlock .gbox{opacity:.55}
+.rkName{position:absolute;left:0;right:0;bottom:-22px;margin:0;text-align:center;font-size:12px;font-weight:800;color:#5a5040}
+.roomBar{display:flex;gap:6px;padding:8px 10px 0}
+.roomBar button{flex:1;min-height:40px;border-radius:10px;background:#2c5440;color:#fff;font-weight:800;font-size:14px;border:2px solid #4f8a68;box-shadow:none}
+.roomBar button.on{background:var(--fire);border-color:#ffd0a8}
+.roomBar #rackReset{flex:none;padding:0 12px;background:rgba(0,0,0,.25);border-color:transparent}
+.roomHint{margin:6px 10px 0;font-size:12.5px;color:#3d3528;text-align:center}
+.roomFloor{margin:8px 10px 0;padding:8px;border-radius:10px;background:rgba(0,0,0,.12)}
+.roomFloor b{font-size:13px;color:#5a2a10}
+.roomFloor div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fbox{display:flex;align-items:center;gap:4px;min-height:0;padding:3px 8px 3px 3px;border-radius:8px;background:#fffaf0;color:#1d2a22;font-size:12px;font-weight:700;box-shadow:none}
+.fbox img{width:30px;height:30px;object-fit:contain}.fbox small{font-weight:400;opacity:.7;margin-left:2px}
+.fbox.on{outline:2px solid var(--fire)}
 .shelfPick{margin-bottom:10px}
 .catChips{display:flex;flex-wrap:wrap;gap:6px}
 .catChips button{min-height:34px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#e7f1ea;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.2);box-shadow:none}
