@@ -1,12 +1,12 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220o';
-import { playIntro } from './intro.js?v=1220o';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220o';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220o';
-import { wellsFor, wellsVolOf } from './pack.js?v=1220o';
-import { initMyCamp } from './mycamp.js?v=1220o';
-import { initStory } from './story.js?v=1220o';
-import { initTrend } from './trend.js?v=1220o';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220p';
+import { playIntro } from './intro.js?v=1220p';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220p';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220p';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220p';
+import { initMyCamp } from './mycamp.js?v=1220p';
+import { initStory } from './story.js?v=1220p';
+import { initTrend } from './trend.js?v=1220p';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];

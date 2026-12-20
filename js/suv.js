@@ -230,6 +230,120 @@ import * as THREE from '../vendor/three.module.min.js';
       wheelArchIn: 0.18, hasShelf: false,
       note: '정통 오프로더 감성의 각진 차체와 6슬롯 수직 프론트 그릴, 후면 육각형 스페어타이어 형상 가니쉬를 반영했습니다.',
       trunkNote: '실사 반영: 703L 기본 적재공간, 뒷바퀴 축 정렬 휠하우스 및 2열 폴딩 시 1,662L 확장.'
+    },
+    {
+      id: 'defender110',
+      brand: '랜드로버',
+      name: '디펜더 110 (L663)',
+      year: '2024~2026년형 (수입)',
+      L: 5018, W: 1996, H: 1967, WB: 3022,
+      ground: 0.27, wheelR: 0.42, wheelW: 0.27,
+      frontOH: 0.88,
+      defaultColor: '#48544c',
+      roofType: 'boxy',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'defender', rearStyle: 'defender',
+      trunk: '972 L (최대 2,277 L)', seats: '5·7인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 2,
+      disp: '11.4" Pivi Pro',
+      wheelArchIn: 0.16, hasShelf: false,
+      note: '전고 1,967mm의 정통 오프로더 비례에 원형 포인트 헤드램프, 테일게이트 풀사이즈 스페어타이어와 사각 큐브 리어램프를 구현했습니다.',
+      trunkNote: '실사 반영: 높은 실내 헤드룸과 뒷바퀴 축 정렬 휠하우스, 3열·2열 풀플랫 확장 공간.'
+    },
+    {
+      id: 'wrangler',
+      brand: '지프',
+      name: '랭글러 4도어 (JL)',
+      year: '2024~2026년형 (수입)',
+      L: 4910, W: 1940, H: 1865, WB: 3010,
+      ground: 0.27, wheelR: 0.43, wheelW: 0.285,
+      frontOH: 0.82,
+      defaultColor: '#2e4c36',
+      roofType: 'boxy',
+      rails: false, sunroof: 'none',
+      frontStyle: 'wrangler', rearStyle: 'wrangler',
+      trunk: '최대 2,050 L', seats: '5인승',
+      has3rdRow: false, row2Cols: 2, row3Cols: 0,
+      disp: '12.3" Uconnect 5',
+      wheelArchIn: 0.20, hasShelf: false,
+      note: '지프 고유의 7슬롯 수직 그릴·원형 헤드램프, 대구경 오프로드 타이어와 후면 스페어타이어를 반영했습니다.',
+      trunkNote: '실사 반영: 5인승 직각 적재함 구조, 뒷바퀴 축 위쪽 휠하우스와 2열 폴딩(최대 2,050L).'
+    },
+    {
+      id: 'bronco',
+      brand: '포드',
+      name: '브롱코 4도어 (U725)',
+      year: '2024~2026년형 (수입)',
+      L: 4810, W: 1930, H: 1930, WB: 2950,
+      ground: 0.28, wheelR: 0.43, wheelW: 0.285,
+      frontOH: 0.82,
+      defaultColor: '#b89f7d',
+      roofType: 'boxy',
+      rails: true, sunroof: 'none',
+      frontStyle: 'bronco', rearStyle: 'bronco',
+      trunk: '5인승 오프로더', seats: '5인승',
+      has3rdRow: false, row2Cols: 2, row3Cols: 0,
+      disp: '12" SYNC 4',
+      wheelArchIn: 0.20, hasShelf: false,
+      note: '높은 지상고와 레트로 원형+수평 바 헤드램프, 후면 풀사이즈 스페어타이어와 세로 블록 리어램프를 살렸습니다.',
+      trunkNote: '실사 반영: 5인승 오버랜딩 적재 구조, 뒷바퀴 축 정렬 휠하우스 및 2열 폴딩 지원.'
+    },
+    {
+      id: 'explorer',
+      brand: '포드',
+      name: '익스플로러 (더 뉴)',
+      year: '2025~2026년형 (수입)',
+      L: 5050, W: 2005, H: 1780, WB: 3025,
+      ground: 0.21, wheelR: 0.40, wheelW: 0.265,
+      frontOH: 0.90,
+      defaultColor: '#3d5a73',
+      roofType: 'grandbox',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'explorer', rearStyle: 'explorer',
+      trunk: '대형 3열 풀플랫', seats: '6·7인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 2,
+      disp: '13.2" 터치스크린',
+      wheelArchIn: 0.16, hasShelf: false,
+      note: '전장 5,050mm·전폭 2,005mm의 미국식 대형 SUV 차체에 대형 메쉬 그릴과 좌우로 길게 뻗은 리어램프를 구현했습니다.',
+      trunkNote: '실사 반영: 패밀리 오토캠핑에 적합한 3열·2열 풀플랫 적재공간과 뒷바퀴 축 정렬 휠하우스.'
+    },
+    {
+      id: 'xc90',
+      brand: '볼보',
+      name: 'XC90 (2차 F/L)',
+      year: '2025~2026년형 (수입)',
+      L: 4955, W: 1960, H: 1775, WB: 2984,
+      ground: 0.22, wheelR: 0.40, wheelW: 0.265,
+      frontOH: 0.88,
+      defaultColor: '#b0a69c',
+      roofType: 'lux',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'volvo', rearStyle: 'volvo',
+      trunk: '640 L (최대 1,959 L)', seats: '7인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 2,
+      disp: '11.2" 세로형 센터',
+      wheelArchIn: 0.17, hasShelf: false,
+      note: '북유럽 플래그십 비율에 토르의 망치(T형) 주간주행등과 볼보 고유의 수직형 리어램프 시그니처를 반영했습니다.',
+      trunkNote: '실사 반영: 7인승 패밀리 차박용 3열·2열 평탄화 공간(최대 1,959L)과 뒷바퀴 축 정렬 휠하우스.'
+    },
+    {
+      id: 'pilot',
+      brand: '혼다',
+      name: '파일럿 (4세대)',
+      year: '2023~2026년형 (수입)',
+      L: 5090, W: 1995, H: 1805, WB: 2890,
+      ground: 0.21, wheelR: 0.40, wheelW: 0.26,
+      frontOH: 0.98,
+      defaultColor: '#2e465c',
+      roofType: 'grandbox',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'pilot', rearStyle: 'pilot',
+      trunk: '대형 3열 풀플랫', seats: '8인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 3,
+      disp: '9" 디스플레이 + 디지털',
+      wheelArchIn: 0.16, hasShelf: false,
+      note: '전장 5,090mm의 8인승 대형 차체에 육각 대형 그릴, 날렵한 상단 DRL과 각진 후면 테일램프를 반영했습니다.',
+      trunkNote: '실사 반영: 3열 3인승 벤치 시트와 2열 폴딩으로 확장되는 가족 캠핑용 대형 적재 공간.'
     }
   ];
 
@@ -811,6 +925,95 @@ export function buildSuv(v, opt = {}) {
         drlV.position.set(s * (hW - 0.12), fY + 0.09, fz);
         carRoot.add(drlV);
       });
+    } else if (v.frontStyle === 'defender') {
+      // Defender horizontal slatted grille + squared bezel with round-ring DRLs + rugged bash plate
+      const gBack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.56, 0.18, 0.024), trimMat);
+      gBack.position.set(0, fY + 0.10, fz - 0.006);
+      carRoot.add(gBack);
+      for (let i = 0; i < 3; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(W * 0.52, 0.024, 0.028), chromeMat);
+        slat.position.set(0, fY + 0.05 + i * 0.052, fz - 0.002);
+        carRoot.add(slat);
+      }
+      [-1, 1].forEach(s => {
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.024), trimMat);
+        housing.position.set(s * (hW - 0.22), fY + 0.10, fz - 0.004);
+        carRoot.add(housing);
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.028, 18).rotateX(Math.PI / 2), ledFrontMat);
+        lamp.position.set(s * (hW - 0.22), fY + 0.10, fz + 0.004);
+        carRoot.add(lamp);
+      });
+    } else if (v.frontStyle === 'wrangler') {
+      // Iconic Jeep 7-slot vertical grille + classic round headlights
+      const gBack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.28, 0.026), paintMat);
+      gBack.position.set(0, fY + 0.09, fz - 0.006);
+      carRoot.add(gBack);
+      for (let i = -3; i <= 3; i++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.22, 0.032), trimMat);
+        slot.position.set(i * 0.13, fY + 0.09, fz - 0.001);
+        carRoot.add(slot);
+      }
+      [-1, 1].forEach(s => {
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.032, 20).rotateX(Math.PI / 2), ledFrontMat);
+        lamp.position.set(s * (hW - 0.24), fY + 0.10, fz + 0.004);
+        carRoot.add(lamp);
+      });
+    } else if (v.frontStyle === 'bronco') {
+      // Bronco full-width dark grille + round headlights with horizontal inner DRL bar
+      const gBack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, 0.22, 0.026), trimMat);
+      gBack.position.set(0, fY + 0.10, fz - 0.006);
+      carRoot.add(gBack);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.044, 0.030), chromeMat);
+      badge.position.set(0, fY + 0.10, fz - 0.001);
+      carRoot.add(badge);
+      [-1, 1].forEach(s => {
+        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.030, 20).rotateX(Math.PI / 2), ledFrontMat);
+        lamp.position.set(s * (hW - 0.22), fY + 0.10, fz + 0.004);
+        carRoot.add(lamp);
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.028), ledFrontMat);
+        hBar.position.set(s * (hW - 0.34), fY + 0.10, fz + 0.004);
+        carRoot.add(hBar);
+      });
+    } else if (v.frontStyle === 'explorer') {
+      // Oversized bold mesh grille + swept LED headlamps
+      const gMesh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.58, 0.28, 0.028), trimMat);
+      gMesh.position.set(0, fY + 0.07, fz - 0.005);
+      carRoot.add(gMesh);
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.024), ledFrontMat);
+        hl.position.set(s * (hW - 0.24), fY + 0.14, fz);
+        carRoot.add(hl);
+      });
+    } else if (v.frontStyle === 'volvo') {
+      // Volvo grille with diagonal iron-mark bar + signature Thor's Hammer T-shaped DRLs
+      const gMesh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.48, 0.25, 0.026), trimMat);
+      gMesh.position.set(0, fY + 0.08, fz - 0.006);
+      carRoot.add(gMesh);
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.026, 0.032), chromeMat);
+      diag.position.set(0, fY + 0.08, fz - 0.001);
+      diag.rotation.z = 0.42;
+      carRoot.add(diag);
+      [-1, 1].forEach(s => {
+        const tBar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.026, 0.024), ledFrontMat);
+        tBar.position.set(s * (hW - 0.26), fY + 0.12, fz);
+        carRoot.add(tBar);
+        const tHead = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.095, 0.024), ledFrontMat);
+        tHead.position.set(s * (hW - 0.14), fY + 0.12, fz);
+        carRoot.add(tHead);
+      });
+    } else if (v.frontStyle === 'pilot') {
+      // Wide hexagonal rugged mesh grille + slim upper brow LED DRLs
+      const gMesh = new THREE.Mesh(new THREE.BoxGeometry(W * 0.60, 0.24, 0.026), trimMat);
+      gMesh.position.set(0, fY + 0.08, fz - 0.006);
+      carRoot.add(gMesh);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.028, 0.026), chromeMat);
+      brow.position.set(0, fY + 0.19, fz - 0.002);
+      carRoot.add(brow);
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.044, 0.024), ledFrontMat);
+        hl.position.set(s * (hW - 0.22), fY + 0.15, fz);
+        carRoot.add(hl);
+      });
     }
 
     const plateF = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.105, 0.015), chromeMat);
@@ -1064,6 +1267,57 @@ export function buildSuv(v, opt = {}) {
         const notch = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.12, 0.024), ledRearMat);
         notch.position.set(sd * (doorW * 0.43), rLampY - 0.03, rLampZ);
         lGroup.add(notch);
+      });
+    } else if (v.rearStyle === 'defender' || v.rearStyle === 'wrangler' || v.rearStyle === 'bronco') {
+      // Iconic tailgate-mounted full-size spare tire + brand-specific off-road taillights
+      const spR = v.wheelR * 0.88;
+      const spTire = new THREE.Mesh(
+        new THREE.CylinderGeometry(spR, spR, 0.20, 28).rotateX(Math.PI / 2),
+        tireMat
+      );
+      spTire.position.set(0, 0.02, rLampZ - 0.10);
+      lGroup.add(spTire);
+      const spRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(spR * 0.56, spR * 0.56, 0.215, 22).rotateX(Math.PI / 2),
+        v.rearStyle === 'defender' ? gatePaint : rimMat
+      );
+      spRim.position.set(0, 0.02, rLampZ - 0.10);
+      lGroup.add(spRim);
+
+      if (v.rearStyle === 'defender') {
+        [-1, 1].forEach(sd => {
+          [0.10, -0.04].forEach(dy => {
+            const cube = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.026), ledRearMat);
+            cube.position.set(sd * (doorW * 0.43), dy, rLampZ);
+            lGroup.add(cube);
+          });
+        });
+      } else {
+        [-1, 1].forEach(sd => {
+          const boxL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.032), ledRearMat);
+          boxL.position.set(sd * (doorW * 0.44), 0.04, rLampZ);
+          lGroup.add(boxL);
+        });
+      }
+    } else if (v.rearStyle === 'volvo') {
+      // Signature tall vertical Volvo L-shaped taillights
+      [-1, 1].forEach(sd => {
+        const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.075, lLen * 0.72, 0.024), ledRearMat);
+        vBar.position.set(sd * (doorW * 0.43), lLen * 0.10, rLampZ);
+        lGroup.add(vBar);
+        const hFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.024), ledRearMat);
+        hFoot.position.set(sd * (doorW * 0.35), -lLen * 0.22, rLampZ);
+        lGroup.add(hFoot);
+      });
+    } else if (v.rearStyle === 'explorer' || v.rearStyle === 'pilot') {
+      // Wide horizontal L-bracket LED taillights + dark center tailgate trim
+      const midTrim = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.44, 0.068, 0.020), trimMat);
+      midTrim.position.set(0, rLampY, rLampZ + 0.002);
+      lGroup.add(midTrim);
+      [-1, 1].forEach(sd => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.32, 0.068, 0.024), ledRearMat);
+        wing.position.set(sd * (doorW * 0.31), rLampY, rLampZ);
+        lGroup.add(wing);
       });
     } else {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.92, 0.042, 0.022), ledRearMat);
