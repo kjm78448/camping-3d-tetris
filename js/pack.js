@@ -13,6 +13,7 @@ export function wellsFor(W, D, H) {
     { x: W - ww, y: 0, z: z0, sx: ww, sy: wh, sz: z1 - z0 },
   ];
 }
+export const wellsVolOf = ws => ws.reduce((a, b) => a + b.sx * b.sy * b.sz, 0);
 export const wellsVol = (W, D, H) => wellsFor(W, D, H).reduce((a, b) => a + b.sx * b.sy * b.sz, 0);
 
 // base = [가로, 높이, 깊이] 칸. 6가지 방향
@@ -31,9 +32,9 @@ export function orientations(base) {
 
 // 자동 싣기: 큰 짐부터, 바닥 높이(heightmap)가 가장 낮고 좌석 쪽에 가까운 자리에 놓아요.
 // items: [{ base:[a,b,c] }] → { placed:[{item,x,y,z,yaw,stand,sx,sy,sz}], left:[item], fill }
-export function autoPack(items, W, D, H) {
+export function autoPack(items, W, D, H, wells = wellsFor(W, D, H)) {
   const hm = new Int16Array(W * D);
-  for (const w of wellsFor(W, D, H)) for (let x = w.x; x < w.x + w.sx; x++) for (let z = w.z; z < w.z + w.sz; z++) hm[z * W + x] = w.sy;
+  for (const w of wells) for (let x = w.x; x < w.x + w.sx; x++) for (let z = w.z; z < w.z + w.sz; z++) hm[z * W + x] = w.sy;
   const order = items.map((it, i) => ({ it, i, v: it.base[0] * it.base[1] * it.base[2] })).sort((p, q) => q.v - p.v);
   const placed = [], left = [];
   for (const { it } of order) {
@@ -54,5 +55,5 @@ export function autoPack(items, W, D, H) {
     placed.push({ item: it, ...best });
   }
   const vol = placed.reduce((a, p) => a + p.sx * p.sy * p.sz, 0);
-  return { placed, left, fill: Math.round(vol / (W * D * H - wellsVol(W, D, H)) * 100) };
+  return { placed, left, fill: Math.round(vol / (W * D * H - wellsVolOf(wells)) * 100) };
 }

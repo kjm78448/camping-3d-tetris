@@ -4,92 +4,16 @@
 // 공식 제원(L) 과 실측 리뷰를 바탕으로 박스 형태로 단순화한 "추정치"입니다.
 // 캠핑용품 포장 크기·무게도 제조사 공개값과 판매 페이지를 참고한 "추정치"입니다.
 
+import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1220o';
+
 export const CELL = 10; // 게임 격자 1칸 = 10cm
 
-export const CARS = [
-  { maker: '현대', model: '팰리세이드', type: '대형 SUV', color: 0x2f3b45, length: 50, width: 20, height: 18,
-    folds: [
-      { label: '3열 사용', dims: [115, 55, 85] },
-      { label: '3열 폴딩', dims: [115, 120, 85] },
-      { label: '2열까지 폴딩', dims: [115, 200, 80] },
-    ] },
-  { maker: '현대', model: '싼타페', type: '중형 SUV', color: 0x6b7a5e, length: 48, width: 19, height: 18,
-    folds: [
-      { label: '3열 사용', dims: [120, 45, 90] },
-      { label: '3열 폴딩', dims: [120, 110, 90] },
-      { label: '2열까지 폴딩', dims: [120, 190, 85] },
-    ] },
-  { maker: '현대', model: '투싼', type: '준중형 SUV', color: 0x9aa3ab, length: 46, width: 18.5, height: 16.5,
-    folds: [
-      { label: '2열 사용', dims: [105, 100, 75] },
-      { label: '2열 폴딩', dims: [105, 180, 72] },
-    ] },
-  { maker: '기아', model: '쏘렌토', type: '중형 SUV', color: 0x1f2a36, length: 48, width: 19, height: 17,
-    folds: [
-      { label: '3열 사용', dims: [110, 40, 78] },
-      { label: '3열 폴딩', dims: [110, 105, 78] },
-      { label: '2열까지 폴딩', dims: [110, 190, 75] },
-    ] },
-  { maker: '기아', model: '스포티지', type: '준중형 SUV', color: 0xc9ccd1, length: 46.5, width: 18.6, height: 16.6,
-    folds: [
-      { label: '2열 사용', dims: [105, 100, 76] },
-      { label: '2열 폴딩', dims: [105, 180, 72] },
-    ] },
-  { maker: '기아', model: 'EV9', type: '대형 전기 SUV', color: 0x3c4a3e, length: 50, width: 19.8, height: 17.6,
-    folds: [
-      { label: '3열 사용', dims: [115, 45, 80] },
-      { label: '3열 폴딩', dims: [115, 105, 80] },
-      { label: '2열까지 폴딩', dims: [115, 200, 78] },
-    ] },
-  { maker: '기아', model: '카니발', type: '미니밴(MPV)', color: 0x5a1f24, length: 52, width: 20, height: 17.8,
-    folds: [
-      { label: '3열 사용', dims: [120, 60, 100] },
-      { label: '3열 폴딩', dims: [120, 130, 100] },
-      { label: '2열 앞으로 슬라이드', dims: [120, 190, 100] },
-    ] },
-  { maker: '제네시스', model: 'GV80', type: '대형 SUV', color: 0x111418, length: 49.5, width: 19.8, height: 17.2,
-    folds: [
-      { label: '2열 사용', dims: [110, 110, 75] },
-      { label: '2열 폴딩', dims: [110, 195, 72] },
-    ] },
-  { maker: 'KGM', model: '토레스', type: '중형 SUV', color: 0xd9d4c7, length: 47, width: 19, height: 17.2,
-    folds: [
-      { label: '2열 사용', dims: [110, 105, 80] },
-      { label: '2열 폴딩', dims: [110, 185, 76] },
-    ] },
-  { maker: 'KGM', model: '렉스턴', type: '대형 SUV', color: 0x4a4f55, length: 49, width: 19.6, height: 18.2,
-    folds: [
-      { label: '2열 사용', dims: [115, 110, 80] },
-      { label: '2열 폴딩', dims: [115, 190, 76] },
-    ] },
-  { maker: '볼보', model: 'XC90', type: '대형 SUV', color: 0x7d8a96, length: 49.5, width: 19.6, height: 17.7,
-    folds: [
-      { label: '3열 사용', dims: [110, 35, 75] },
-      { label: '3열 폴딩', dims: [110, 110, 75] },
-      { label: '2열까지 폴딩', dims: [110, 195, 72] },
-    ] },
-  { maker: '포드', model: '익스플로러', type: '대형 SUV', color: 0x23324a, length: 50, width: 20, height: 17.8,
-    folds: [
-      { label: '3열 사용', dims: [115, 45, 80] },
-      { label: '3열 폴딩', dims: [115, 115, 80] },
-      { label: '2열까지 폴딩', dims: [115, 200, 78] },
-    ] },
-  { maker: '토요타', model: 'RAV4', type: '준중형 SUV', color: 0x8c2f1f, length: 46, width: 18.6, height: 16.9,
-    folds: [
-      { label: '2열 사용', dims: [100, 100, 75] },
-      { label: '2열 폴딩', dims: [100, 180, 72] },
-    ] },
-  { maker: '테슬라', model: '모델 Y', type: '중형 전기 SUV', color: 0xeeeeee, length: 47.5, width: 19.2, height: 16.2,
-    folds: [
-      { label: '2열 사용', dims: [100, 100, 70] },
-      { label: '2열 폴딩', dims: [100, 185, 68] },
-    ] },
-  { maker: '랜드로버', model: '디펜더 110', type: '대형 SUV', color: 0x55603f, length: 50, width: 20, height: 19.7,
-    folds: [
-      { label: '2열 사용', dims: [110, 100, 85] },
-      { label: '2열 폴딩', dims: [110, 195, 82] },
-    ] },
-];
+// 국내 대표 SUV 12종 (지민님이 보내 주신 3D 뷰어의 제원). 적재 공간은 모델의 실내 치수와 시트 위치로 계산해요.
+export const CARS = VEHICLES.map(v => ({
+  id: v.id, maker: v.brand, model: v.name.split(' (')[0], full: v.name, type: `${v.seats} SUV`,
+  color: v.defaultColor, v, folds: foldsOf(v),
+}));
+export { COLORS as CAR_COLORS };
 
 // 캠핑용품 카테고리
 // d: 포장 크기 [가로, 세로, 높이] cm, kg: 무게, n: 개수(의자·침낭처럼 여러 개일 때)

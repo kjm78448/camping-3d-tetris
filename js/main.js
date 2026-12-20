@@ -1,12 +1,12 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220n';
-import { playIntro } from './intro.js?v=1220n';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220n';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220n';
-import { wellsFor, wellsVol } from './pack.js?v=1220n';
-import { initMyCamp } from './mycamp.js?v=1220n';
-import { initStory } from './story.js?v=1220n';
-import { initTrend } from './trend.js?v=1220n';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220o';
+import { playIntro } from './intro.js?v=1220o';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220o';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220o';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220o';
+import { initMyCamp } from './mycamp.js?v=1220o';
+import { initStory } from './story.js?v=1220o';
+import { initTrend } from './trend.js?v=1220o';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -114,13 +114,13 @@ function chooseCar(setup, avoid) {
   CARS.forEach(car => car.folds.forEach((f, fi) => {
     if (!srcs.every(s => fits(s.d, car, fi))) return;
     const [W, D, H] = carDims(car, fi);
-    cands.push({ car, fi, r: V / (W * D * H - wellsVol(W, D, H)) });
+    cands.push({ car, fi, r: V / (W * D * H - wellsVolOf(f.wells || [])) });
   }));
   cands.sort((a, b) => Math.abs(a.r - cfg.fill) - Math.abs(b.r - cfg.fill));
   let top = cands.slice(0, 5);
   if (avoid && top.length > 1) top = top.filter(c => c.car !== avoid);
   const c = pick(top);
-  setup.car = c.car; setup.fi = c.fi;
+  setup.car = c.car; setup.fi = c.fi; setup.color = c.car.color;
   const old = setup.rows.find(r => r.kind === 'car');
   const carRow = { kind: 'car', id: 'car', label: '차량', vals: [c.car.maker, c.car.model, c.car.folds[c.fi].label], done: old?.done, at: 0,
     pools: [[...new Set(CARS.map(x => x.maker))], CARS.map(x => x.model), [...new Set(CARS.flatMap(x => x.folds.map(f => f.label)))]] };
@@ -146,7 +146,7 @@ const fmtT = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
 function rowImage(r) {
   const s = S.setup;
-  if (r.kind === 'car') return carThumb(s.car, s.fi);
+  if (r.kind === 'car') return carThumb(s.car, s.fi, s.color);
   const k = r.src.cat + r.src.product + r.src.option;
   S.thumbs ||= {};
   return S.thumbs[k] ||= thumbnail(makeItem(r.src, 0));
@@ -208,7 +208,7 @@ function drawPicked(dropId) {
   $('picked').innerHTML = list.length ? list.map(r => {
     const sp = rowSpec(r);
     return `<div class="pk${r.kind === 'car' ? ' car' : ''}${r.id === dropId ? ' drop' : ''}">
-      <img src="${rowImage(r)}" alt=""><div><small>${esc(sp.sub)}</small><b>${esc(sp.title)}</b><span>${esc(sp.spec)}</span></div></div>`;
+      <img src="${rowImage(r)}" alt=""><div><small>${esc(sp.sub)}</small><b>${esc(sp.title)}</b><span>${esc(sp.spec)}</span>${r.kind === 'car' ? `<p class="pkColors" aria-label="차량 색상">${CAR_COLORS.map(c => `<button data-color="${c.hex}" title="${esc(c.name)}" class="${c.hex === S.setup.color ? 'on' : ''}" style="background:${c.hex}"></button>`).join('')}</p>` : ''}</div></div>`;
   }).join('') : '<p class="empty">슬롯머신을 돌리면 선택된 차량과 장비가 여기에 쌓여요.</p>';
 }
 
@@ -395,8 +395,8 @@ function enterGame(sameSetup) {
   }
   const w = S.world;
   [W, D, H] = carDims(s.car, s.fi);
-  S.wells = wellsFor(W, D, H);
-  w.resetCar(); w.buildCar(s.car, [W, D, H], S.wells);
+  S.wells = (s.car.folds[s.fi].wells || wellsFor(W, D, H)).map(x => ({ ...x }));
+  w.resetCar(); w.buildCar(s.car, [W, D, H], S.wells, s.fi, s.color);
   if (s.roof) w.addRoofBox(ROOFBOX);
   w.resize();
   S.items = expandRows(s.rows).map((r, i) => makeItem(r, i));
@@ -590,7 +590,7 @@ function result(win) {
   const s = S.setup;
   const optN = S.items.filter(i => !i.required && i.container).length;
   const vol = S.items.filter(i => i.container === 'trunk').reduce((a, i) => a + i.base[0] * i.base[1] * i.base[2], 0);
-  const fill = Math.round(vol / (W * D * H - wellsVol(W, D, H)) * 100);
+  const fill = Math.round(vol / (W * D * H - wellsVolOf(S.wells || [])) * 100);
   const mult = 1 + (s.level - 1) * .15;
   const left = Math.max(0, Math.ceil(S.time));
   const score = win ? Math.round((1000 + left * 10 + optN * 150 + fill * 5 - S.collapses * 50) * mult) : 0;
@@ -706,6 +706,10 @@ function bindStick() {
 }
 
 function bind() {
+  $('picked').addEventListener('click', e => {
+    const b = e.target.closest('.pkColors button'); if (!b) return;
+    S.setup.color = b.dataset.color; drawPicked();
+  });
   $('levels').onclick = e => {
     const b = e.target.closest('button[data-l]'); if (!b || S.spinning) return;
     const l = +b.dataset.l;
@@ -718,7 +722,7 @@ function bind() {
   $('noticeBtn').onclick = showNotice;
   trend = initTrend({ CARS, getProg: () => S.prog, save });
   story = initStory({ getBe: () => S.be, getProg: () => S.prog, toast });
-  myCamp = initMyCamp({ CARS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast });
+  myCamp = initMyCamp({ CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast });
   $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
   resetSetup();

@@ -446,3 +446,25 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .meAcct .acChk{margin:0}
 .acForm label.acChk{flex-direction:row;font-weight:400;color:#1d2a22;font-size:14px}
 .acForm .acChk input{min-height:0;padding:0;width:20px;height:20px}.acConsent .acChk{margin:0;padding:7px 0}
+.pkColors{display:flex;gap:6px;margin:6px 0 0;flex-wrap:wrap}
+.pkColors button,.carColors button{width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35);box-shadow:none}
+.pkColors button.on,.carColors button.on{border-color:#fff;box-shadow:0 0 0 2px var(--fire)}
+/* My캠핑 차량 선택 */
+.carGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
+.carGrid button{position:relative;text-align:left;display:flex;flex-direction:column;gap:1px;padding:8px 8px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);color:#d7e6dc;min-height:0;box-shadow:none}
+.carGrid button small{font-size:10.5px;opacity:.7}
+.carGrid button b{font-size:13.5px;color:#fff;line-height:1.25}
+.carGrid button span{font-size:10.5px;opacity:.65}
+.carGrid button i{position:absolute;top:4px;right:5px;font-style:normal;font-size:9.5px;background:var(--fire);color:#fff;border-radius:6px;padding:1px 5px}
+.carGrid button.on{border-color:var(--gold);background:rgba(232,182,76,.18)}
+.carRow{display:flex;align-items:center;gap:10px}
+.carRow>span{flex:none;width:30px;font-size:13px;font-weight:700;color:#cfe0d5}
+.carColors{display:flex;gap:8px;flex-wrap:wrap}
+.carColors button{width:30px;height:30px}
+.foldBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1}
+.foldBtns button{min-height:40px;border-radius:10px;background:#2c5440;color:#e7f1ea;font-weight:800;font-size:14px;border:2px solid #4f8a68;box-shadow:none}
+.foldBtns button.on{background:#f59e0b;color:#1f1300;border-color:#ffe2a8}
+.foldBtns button:disabled{opacity:.4}
+.foldInfo{margin:0;font-size:13px;line-height:1.5}
+.carSave{width:100%;margin:10px 0 4px}
+.carSave:disabled{background:#3f8f5f;box-shadow:none;opacity:1}

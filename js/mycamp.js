@@ -1,14 +1,14 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1220n';
+import { cells, carDims, autoPack } from './pack.js?v=1220o';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function initMyCamp(deps) {
-  const { CARS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, getProg, save, toast } = deps;
+  const { CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, getProg, save, toast } = deps;
   const $ = id => document.getElementById(id);
   const root = $('my');
-  let tab = 'store', world = null, sim = null; // sim: { ci, fi }
+  let tab = 'car', world = null, carWorld = null, sim = null, sel = null; // sim/sel: { ci, fi, color }
   const thumbs = {};
 
   // 분류 목록: 게임 분류 + 기타
@@ -18,6 +18,9 @@ export function initMyCamp(deps) {
   const my = () => {
     const p = getProg(); if (!p) return null;
     if (!p.my) p.my = { car: null, gear: [] };
+    const c = p.my.car, i = c ? CARS.findIndex(x => x.maker === c.maker && x.model === c.model) : -1;
+    if (c && i < 0) p.my.car = null;
+    else if (c && !CARS[i].folds[c.fold]) c.fold = CARS[i].folds.length - 1;
     return p.my;
   };
   const carIdx = c => c ? CARS.findIndex(x => x.maker === c.maker && x.model === c.model) : -1;
@@ -79,38 +82,56 @@ export function initMyCamp(deps) {
     save(); toast(`창고에 담았어요: ${r.product}`); drawStore();
   }
 
+  // 시트 접기 버튼 (보내 주신 뷰어처럼 2열·3열을 따로 접고 펴요)
+  function foldBtns(car, fi) {
+    const f = car.folds[fi], has3 = !!car.v?.has3rdRow;
+    return `<button data-row="2" class="${f.fold2 ? 'on' : ''}">${f.fold2 ? '2열 펴기' : '2열 접기'}</button>`
+      + (has3 ? `<button data-row="3" class="${f.fold3 ? 'on' : ''}">${f.fold3 ? '3열 펴기' : '3열 접기'}</button>` : '<button disabled>3열 없음 (5인승)</button>');
+  }
+  function toggleFold(car, fi, row) {
+    const f = car.folds[fi];
+    let f2 = !!f.fold2, f3 = !!f.fold3, note = '';
+    if (row === 2) { f2 = !f2; if (f2 && car.v?.has3rdRow && !f3) { f3 = true; note = '2열을 접으면 3열도 함께 접혀요'; } }
+    else { f3 = !f3; if (!f3 && f2) { f2 = false; note = '3열을 펴려면 2열도 펴져요'; } }
+    if (note) toast(note);
+    const ni = car.folds.findIndex(x => !!x.fold2 === f2 && !!x.fold3 === f3);
+    return ni < 0 ? fi : ni;
+  }
+  const foldInfo = f => { const [W, D, H] = f.dims; return `<b>${esc(f.label)}</b> · 적재 공간 ${W}×${D}×${H}cm · 약 ${Math.round(W * D * H / 1000).toLocaleString()}L`; };
+
   function drawCar() {
     const m = my(), ci = carIdx(m.car);
-    const makers = [...new Set(CARS.map(c => c.maker))];
-    const mk = $('carMaker').value || (ci >= 0 ? CARS[ci].maker : makers[0]);
-    $('carMaker').innerHTML = makers.map(x => `<option${x === mk ? ' selected' : ''}>${esc(x)}</option>`).join('');
-    const models = CARS.map((c, i) => ({ c, i })).filter(x => x.c.maker === mk);
-    const selI = +($('carModel').dataset.sel ?? -1);
-    const mi = models.some(x => x.i === selI) ? selI : (ci >= 0 && CARS[ci].maker === mk ? ci : models[0].i);
-    $('carModel').innerHTML = models.map(x => `<option value="${x.i}"${x.i === mi ? ' selected' : ''}>${esc(x.c.model)} (${esc(x.c.type)})</option>`).join('');
-    $('carModel').dataset.sel = mi;
-    const car = CARS[mi];
-    $('carFolds').innerHTML = car.folds.map((f, fi) => {
-      const [W, D, H] = f.dims, on = ci === mi && m.car.fold === fi;
-      return `<button class="fold${on ? ' on' : ''}" data-fi="${fi}"><b>${esc(f.label)}</b><span>${W}×${D}×${H}cm · 약 ${Math.round(W * D * H / 1000).toLocaleString()}L</span><i>${on ? '내 차 ✓' : '이걸로 등록'}</i></button>`;
-    }).join('');
+    if (!sel) sel = ci >= 0 ? { ci, fi: m.car.fold, color: m.car.color || CARS[ci].color } : { ci: 0, fi: 0, color: CARS[0].color };
+    const car = CARS[sel.ci];
+    $('carGrid').innerHTML = CARS.map((c, i) => `<button data-ci="${i}" class="${i === sel.ci ? 'on' : ''}"><small>${esc(c.maker)}</small><b>${esc(c.model)}</b><span>${(c.v.L / 1000).toFixed(2)}m · ${esc(c.v.seats)}</span>${i === ci ? '<i>내 차</i>' : ''}</button>`).join('');
+    $('carColors').innerHTML = CAR_COLORS.map(c => `<button data-color="${c.hex}" title="${esc(c.name)}" class="${c.hex === sel.color ? 'on' : ''}" style="background:${c.hex}"></button>`).join('');
+    $('carFoldBtns').innerHTML = foldBtns(car, sel.fi);
+    $('carFoldInfo').innerHTML = foldInfo(car.folds[sel.fi]);
+    const mine = ci === sel.ci && m.car.fold === sel.fi && (m.car.color || car.color) === sel.color;
+    $('carSave').textContent = mine ? '내 차로 등록되어 있어요 ✓' : '이 차를 내 차로 등록';
+    $('carSave').disabled = mine;
     $('myCarNow').innerHTML = ci >= 0
-      ? `지금 내 차: <b>${esc(CARS[ci].maker)} ${esc(CARS[ci].model)}</b> · ${esc(CARS[ci].folds[m.car.fold].label)}`
-      : '아직 등록한 차가 없어요. 아래에서 골라 주세요.';
+      ? `지금 내 차: <b>${esc(CARS[ci].maker)} ${esc(CARS[ci].model)}</b> · ${esc(CARS[ci].folds[m.car.fold]?.label || '')}`
+      : '먼저 내 차를 골라 주세요. 색상과 시트 접기도 바꿔 볼 수 있어요.';
+    if (!carWorld) carWorld = new World($('carView'));
+    const [W, D, H] = carDims(car, sel.fi);
+    carWorld.resetCar(); carWorld.buildCar(car, [W, D, H], car.folds[sel.fi].wells, sel.fi, sel.color);
+    carWorld.resize(); carWorld.home('rear');
   }
 
   function drawSim() {
     const m = my(), ci = carIdx(m.car);
-    if (!sim) sim = ci >= 0 ? { ci, fi: m.car.fold } : { ci: 0, fi: CARS[0].folds.length - 1 };
+    if (!sim) sim = ci >= 0 ? { ci, fi: m.car.fold, color: m.car.color } : { ci: 0, fi: CARS[0].folds.length - 1 };
     $('simCar').innerHTML = CARS.map((c, i) => `<option value="${i}"${i === sim.ci ? ' selected' : ''}>${i === ci ? '★ 내 차 · ' : ''}${esc(c.maker)} ${esc(c.model)}</option>`).join('');
-    $('simFold').innerHTML = CARS[sim.ci].folds.map((f, fi) => `<option value="${fi}"${fi === sim.fi ? ' selected' : ''}>${esc(f.label)} (${f.dims.join('×')}cm)</option>`).join('');
+    $('simFoldBtns').innerHTML = foldBtns(CARS[sim.ci], sim.fi);
+    $('simFoldInfo').innerHTML = foldInfo(CARS[sim.ci].folds[sim.fi]);
     const items = m.gear.flatMap(g => Array.from({ length: g.n }, (_, k) => Object.assign(toItem(g, k), { src: g })));
     if (!items.length) { $('simOut').innerHTML = '<p class="empty">먼저 "나의 창고"에 장비를 담아 주세요.</p>'; $('myView').hidden = true; $('simAll').innerHTML = ''; return; }
     run(items);
     // 다른 차로 바꾸면? (같은 장비로 모든 차량·폴딩 비교)
     const rows = [];
     CARS.forEach((c, i) => c.folds.forEach((f, fi) => {
-      const [W, D, H] = carDims(c, fi), r = autoPack(items, W, D, H);
+      const [W, D, H] = carDims(c, fi), r = autoPack(items, W, D, H, f.wells);
       rows.push({ i, fi, c, f, ok: r.left.length === 0, n: r.placed.length, fill: r.fill });
     }));
     // 차마다 '다 들어가는 가장 앞 단계 폴딩'을 대표로
@@ -126,7 +147,7 @@ export function initMyCamp(deps) {
 
   function run(items) {
     const car = CARS[sim.ci], [W, D, H] = carDims(car, sim.fi);
-    const r = autoPack(items, W, D, H);
+    const r = autoPack(items, W, D, H, car.folds[sim.fi].wells);
     const kg = items.reduce((a, it) => a + it.kg, 0);
     $('simOut').innerHTML = `
       <div class="meStats my3"><div><small>실린 장비</small><b>${r.placed.length} / ${items.length}</b></div><div><small>트렁크 채움</small><b>${r.fill}%</b></div><div><small>총 무게</small><b>${kg.toFixed(1)}kg</b></div></div>
@@ -138,7 +159,7 @@ export function initMyCamp(deps) {
 
   function show3d(car, dims, r) {
     if (!world) { world = new World($('myView')); }
-    world.resetCar(); world.buildCar(car, dims, deps.wellsFor(...dims));
+    world.resetCar(); world.buildCar(car, dims, car.folds[sim.fi].wells, sim.fi, sim.color || car.color);
     world.resize();
     for (const p of r.placed) {
       const it = Object.assign(p.item, { yaw: p.yaw, stand: p.stand, sx: p.sx, sy: p.sy, sz: p.sz, container: 'trunk' });
@@ -162,22 +183,26 @@ export function initMyCamp(deps) {
     }
     const add = e.target.closest('.addRow');
     if (add) { addGear($('addList').rows[+add.dataset.i]); return; }
-    const fold = e.target.closest('.fold');
-    if (fold) {
-      const mi = +$('carModel').value, c = CARS[mi];
-      my().car = { maker: c.maker, model: c.model, fold: +fold.dataset.fi };
+    const cg = e.target.closest('#carGrid button');
+    if (cg) { sel = { ci: +cg.dataset.ci, fi: 0, color: CARS[+cg.dataset.ci].color }; drawCar(); return; }
+    const cc = e.target.closest('#carColors button');
+    if (cc) { sel.color = cc.dataset.color; drawCar(); return; }
+    const cf = e.target.closest('#carFoldBtns button[data-row]');
+    if (cf) { sel.fi = toggleFold(CARS[sel.ci], sel.fi, +cf.dataset.row); drawCar(); return; }
+    const sf = e.target.closest('#simFoldBtns button[data-row]');
+    if (sf) { sim.fi = toggleFold(CARS[sim.ci], sim.fi, +sf.dataset.row); drawSim(); return; }
+    if (e.target.id === 'carSave') {
+      const c = CARS[sel.ci];
+      my().car = { maker: c.maker, model: c.model, fold: sel.fi, color: sel.color };
       save(); toast(`내 차로 등록했어요: ${c.model}`); sim = null; drawCar(); return;
     }
     const cmp = e.target.closest('.cmp');
-    if (cmp) { sim = { ci: +cmp.dataset.ci, fi: +cmp.dataset.fi }; drawSim(); $('myView').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (cmp) { const ci = +cmp.dataset.ci; sim = { ci, fi: +cmp.dataset.fi, color: carIdx(my().car) === ci ? my().car.color : CARS[ci].color }; drawSim(); $('myView').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (e.target.id === 'addOpen') { $('addBox').hidden = !$('addBox').hidden; if (!$('addBox').hidden) drawAddCat(); return; }
     if (e.target.id === 'customOpen') { $('customBox').hidden = !$('customBox').hidden; $('customCat').innerHTML = CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join(''); return; }
   });
   $('addCat').addEventListener('change', drawAddCat);
-  $('carMaker').addEventListener('change', () => { $('carModel').dataset.sel = -1; drawCar(); });
-  $('carModel').addEventListener('change', () => { $('carModel').dataset.sel = $('carModel').value; drawCar(); });
-  $('simCar').addEventListener('change', () => { sim = { ci: +$('simCar').value, fi: CARS[+$('simCar').value].folds.length - 1 }; drawSim(); });
-  $('simFold').addEventListener('change', () => { sim.fi = +$('simFold').value; drawSim(); });
+  $('simCar').addEventListener('change', () => { const ci = +$('simCar').value, mc = my().car; sim = { ci, fi: CARS[ci].folds.length - 1, color: carIdx(mc) === ci ? mc.color : CARS[ci].color }; drawSim(); });
   $('customForm').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target, d = [f.w.value, f.dd.value, f.h.value].map(Number);
@@ -186,5 +211,5 @@ export function initMyCamp(deps) {
     f.reset(); $('customBox').hidden = true;
   });
 
-  return { show() { if (!world) tab = tab || 'store'; draw(); } };
+  return { show() { draw(); } };
 }

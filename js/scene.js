@@ -3,9 +3,39 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { buildCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1220h';
+import { buildCar as buildOldCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1220o';
+import { buildSuv, cargoOf } from './suv.js?v=1220o';
 
-export const FLOOR = 7; // 적재함 바닥 높이 (칸, 70cm)
+export const FLOOR = 7; // 옛 차량 모델의 적재함 바닥 높이 (칸, 70cm)
+
+// 차량 모델 만들기: SUV 12종은 보내 주신 뷰어 모델(미터)을 10배로 키우고 뒤로 돌려서,
+// 트렁크 입구가 z=0, 적재함 바닥이 y=floor 에 오도록 맞춰요.
+const NOGATELIGHT = { visible: false, userData: { also: { visible: false } } };
+function buildCar(car, dims, fi = 0, color) {
+  if (!car.v) { const c = buildOldCar(car, dims, FLOOR); return { ...c, gateOpen: -1.72, floor: FLOOR, length: car.length }; }
+  const fold = car.folds[fi] || car.folds[0];
+  const cg = cargoOf(car.v), s = buildSuv(car.v, { color, fold2: fold.fold2, fold3: fold.fold3 });
+  const g = new THREE.Group(), m = s.group;
+  m.scale.setScalar(10); m.rotation.y = Math.PI; m.position.z = 10 * cg.cavBackZ;
+  g.add(m);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const roofMat = s.paintMat.clone(); roofMat.transparent = true; roofMat.opacity = .14; roofMat.depthWrite = false;
+  for (const p of s.roofParts) p.traverse(o => { if (o.isMesh) o.material = roofMat; });
+  // 열린 트렁크 문은 반투명하게 (안이 잘 보이게)
+  const gm = [];
+  s.tailgate.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); gm.push(o.material); } });
+  const gateBody = {
+    set transparent(v) { gm.forEach(x => { x.transparent = v; x.needsUpdate = true; }); },
+    set opacity(v) { gm.forEach(x => { x.opacity = v; }); },
+    set depthWrite(v) { gm.forEach(x => { x.depthWrite = v; }); },
+  };
+  const gateGlass = { set opacity(v) { } };
+  s.tailgate.rotation.x = s.openAngle;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(cg.W * 15, cg.L * 12.5), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .25, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.set(0, .04, 10 * cg.cavBackZ - cg.L * 5); g.add(sh);
+  return { group: g, tailgate: s.tailgate, gateOpen: s.openAngle, wheels: s.wheels, roofMat, gateMats: [gateBody, gateGlass],
+    gateLight: NOGATELIGHT, roofY: 10 * (cg.H + .04), cw: 10 * cg.W, floor: 10 * cg.floor, length: 10 * cg.L, suv: true };
+}
 
 const GLYPHS = {
   tent(c, s) { c.beginPath(); c.moveTo(s * .5, s * .18); c.lineTo(s * .85, s * .78); c.lineTo(s * .15, s * .78); c.closePath(); c.stroke();
@@ -50,8 +80,8 @@ export function makeItemMesh(item) { return buildGear(item); }
 
 // 차량 썸네일 (문 닫힌 3/4 뒷모습)
 const carThumbs = {};
-export function carThumb(car, fi) {
-  const k = car.model + fi;
+export function carThumb(car, fi, color) {
+  const k = car.model + fi + (color || '');
   if (carThumbs[k]) return carThumbs[k];
   thumbnail(null);
   const sc = new THREE.Scene();
@@ -59,12 +89,12 @@ export function carThumb(car, fi) {
   sc.add(new THREE.HemisphereLight(0xffffff, 0x667755, 1.2));
   const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(20, 40, 30); sc.add(dl);
   const dims = car.folds[fi].dims.map(v => Math.round(v / 10));
-  const c = buildCar(car, dims, FLOOR);
+  const c = buildCar(car, dims, fi, color);
   c.tailgate.rotation.x = 0; c.gateLight.visible = true; c.gateLight.userData.also.visible = true;
   c.roofMat.opacity = 1; c.roofMat.depthWrite = true; c.gateMats[0].transparent = false;
   sc.add(c.group);
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 500);
-  cam.position.set(36, 26, 34); cam.lookAt(0, 7, -car.length / 2 + 4);
+  cam.position.set(36, 26, 34); cam.lookAt(0, 7, -c.length / 2 + 4);
   thumbR.render(sc, cam);
   c.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
   return carThumbs[k] = thumbR.domElement.toDataURL('image/png');
@@ -171,10 +201,11 @@ export class World {
   }
 
   // 차량 만들기. dims = [W, D, H] 칸
-  buildCar(car, dims, wells = []) {
+  buildCar(car, dims, wells = [], fi = 0, color) {
     if (this.car) this.scene.remove(this.car);
     const [W, D, H] = dims;
-    const c = buildCar(car, dims, FLOOR);
+    const c = buildCar(car, dims, fi, color);
+    const FLOOR = this.floor = c.floor; this.gateOpen = c.gateOpen;
     const g = this.car = c.group;
     this.scene.add(g);
     this.tailgate = c.tailgate; this.wheels = c.wheels; this.roofMat = c.roofMat;
@@ -193,7 +224,7 @@ export class World {
     // 뒷바퀴 하우스 (트렁크 양옆 턱)
     const wellMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 1 });
     const trim = new THREE.MeshStandardMaterial({ color: 0x55565c, roughness: .7 });
-    for (const w of wells) {
+    for (const w of (c.suv ? [] : wells)) {
       const wg = new THREE.Group();
       const body = new THREE.Mesh(wheelHouseGeo(w.sx, w.sy, w.sz), wellMat);
       body.castShadow = body.receiveShadow = true; wg.add(body);
@@ -231,6 +262,7 @@ export class World {
 
   home(view = 'rear') {
     const [W, D, H] = this.dims;
+    const FLOOR = this.floor;
     const tgt = new THREE.Vector3(0, FLOOR + H * .4, -D / 2);
     const pos = {
       rear: new THREE.Vector3(9, FLOOR + H + 24, 24),
@@ -255,7 +287,7 @@ export class World {
       const p = this.roofBox.position;
       return new THREE.Vector3(p.x + x + it.sx / 2, p.y + y + it.sy / 2, p.z + z + it.sz / 2);
     }
-    return new THREE.Vector3(-W / 2 + x + it.sx / 2, FLOOR + y + it.sy / 2, -D + z + it.sz / 2);
+    return new THREE.Vector3(-W / 2 + x + it.sx / 2, this.floor + y + it.sy / 2, -D + z + it.sz / 2);
   }
 
   orient(mesh, it) {
@@ -306,7 +338,7 @@ export class World {
     this.roofMat.opacity = 1; this.roofMat.depthWrite = true; this.gateLight.visible = true; this.gateLight.userData.also.visible = true;
     this.guide.visible = false;
     const tg = this.tailgate;
-    this.tween(1100, k => { tg.rotation.x = -1.72 * (1 - k); }, () => {
+    this.tween(1100, k => { tg.rotation.x = this.gateOpen * (1 - k); }, () => {
       this.shake = .5;
       const camFrom = this.camera.position.clone();
       setTimeout(() => {
