@@ -219,7 +219,8 @@ function drawButtons() {
   const rows = S.setup.rows, r = rows[S.cur], all = rows.every(x => x.done);
   $('rowNo').textContent = `${S.cur + 1} / ${rows.length}`;
   $('spinBtn').disabled = S.spinning || all;
-  $('spinBtn').querySelector('span').textContent = all ? '완료' : '돌리기';
+  const label = all ? '완료' : rows.some(x => x.done) ? '다음 선택' : '선택';
+  $('spinBtn').querySelector('span').textContent = label; $('spinBtn').setAttribute('aria-label', label);
   $('againBtn').disabled = S.spinning || !r.done;
   $('againBtn').querySelector('small').textContent = `−${REROLL}`;
   $('go').disabled = !all || S.spinning;
@@ -789,7 +790,7 @@ function showNotice() {
     <h2>공지</h2>
     <ul class="notice">
       <li><b>단계 도전</b>1단계부터 차례로 열려요. 10단계를 모두 완료하면 수료증을 드려요.</li>
-      <li><b>슬롯머신</b>가운데 버튼을 누르면 영역별로 차량과 장비가 뽑혀요. 마음에 안 들면 오른쪽 "다시"로 다시 뽑을 수 있어요 (${REROLL}코인).</li>
+      <li><b>슬롯머신</b>가운데 "선택" 버튼을 누르면 영역별로 차량과 장비가 뽑혀요. 마음에 안 들면 오른쪽 "다시"로 다시 뽑을 수 있어요 (${REROLL}코인).</li>
       <li><b>짐 싣기</b>장비를 누르면 트렁크 앞으로 와요. 조이스틱으로 옮기고 내려놓으세요. 아래 짐을 빼면 윗짐이 무너지고, 튀어나온 짐이 있으면 문이 닫히지 않아요.</li>
       <li><b>아이템 상점</b>경량 장비, 루프박스, 시트 추가 폴딩, 시간 추가를 코인으로 살 수 있어요.</li>
       <li><b>참고</b>차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치예요.</li>
