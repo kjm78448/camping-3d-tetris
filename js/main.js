@@ -229,7 +229,9 @@ function drawButtons() {
 // 진짜 슬롯머신처럼: 3칸이 함께 돌다가 1칸, 2칸, 3칸 순서로 멈춰요.
 function spinReels(r, done) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stops = reduce ? [0, 0, 0] : [1000, 1650, 2300];
+  // 레버가 내려간 뒤(0.35초) 다 같이 돌기 시작 → 2초 뒤 1칸, 1초 뒤 2칸, 1초 뒤 3칸 정지
+  const START = reduce ? 0 : 350;
+  const stops = reduce ? [0, 0, 0] : [START + 2000, START + 3000, START + 4000];
   const cell = x => `<div>${esc(x)}</div>`;
   r.vals.forEach((v, ci) => {
     const el = $('r' + ci), reel = el.parentElement;
@@ -239,7 +241,7 @@ function spinReels(r, done) {
     el.style.transition = 'none'; el.style.transform = '';
     el.style.setProperty('--loop', `${-loop.length * RH}px`);
     el.style.animationDelay = `${-ci * 0.13}s`;
-    if (!reduce) { el.classList.add('roll'); reel.classList.add('blur'); }
+    if (!reduce) setTimeout(() => { el.classList.add('roll'); reel.classList.add('blur'); }, START);
     setTimeout(() => {
       el.classList.remove('roll'); reel.classList.remove('blur');
       const tail = [pick(r.pools[ci]), pick(r.pools[ci]), pick(r.pools[ci]), v];
