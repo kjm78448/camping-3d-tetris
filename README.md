@@ -28,3 +28,10 @@ PC에서는 방향키(앞뒤좌우), W/S(위/아래), R(돌리기), T(세우기)
 python3 -m http.server 8000
 # http://localhost:8000 접속
 ```
+
+## 브랜드(CI)
+- `brand/ci.html`: 로고, 색상, 글꼴, 상단 배경, 사용 규칙을 한 장에 정리한 가이드
+- `brand/symbol.svg`: 심볼(트렁크에 블록이 꽉 찬 SUV), 앱 아이콘·파비콘
+- `brand/hero.svg`: 첫 페이지 상단 배경 (노을 진 산, 숲, 텐트, 모닥불, SUV). `python3 brand/make_hero.py`로 다시 만듭니다.
+- 색: 숲 그린 #1F3D2B, 모닥불 오렌지 #FF7A1A, 랜턴 골드 #E8B64C, 캔버스 샌드 #F3EAD7, 밤하늘 #0F2433
+- 글꼴: Black Han Sans(타이틀), Noto Sans KR(본문)

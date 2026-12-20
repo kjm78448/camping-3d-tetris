@@ -12,16 +12,18 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .big:active{transform:translateY(3px);box-shadow:0 1px 0 #b4510c}
 
 /* 세팅 화면 */
-#setup{min-height:100dvh;background:radial-gradient(120% 60% at 50% 0,#2d5a40 0,var(--forest) 55%,var(--deep) 100%);color:var(--sand);padding:12px 14px 96px;max-width:760px;margin:0 auto}
+#setup{min-height:100dvh;background:linear-gradient(var(--forest) 0,var(--forest) 40%,var(--deep) 100%);color:var(--sand);padding:12px 14px 96px;max-width:760px;margin:0 auto}
 @media(min-width:760px){body:has(#setup.on){background:var(--deep)}}
-.hero{text-align:center;position:relative;padding:18px 0 6px}
-.coins{position:absolute;right:0;top:4px;background:var(--gold);color:#3a2a05;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap;font-size:14px}
-.title{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px}
+.hero{text-align:center;position:relative;margin:-12px -14px 0;padding:22px 14px 150px;background:url(../brand/hero.svg) 50% 100%/cover no-repeat,#0F2433;min-height:400px}
+.logo{display:block;margin:0 auto -4px;width:60px;height:60px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+@media(min-width:760px){.hero{min-height:460px;border-radius:0 0 24px 24px}}
+.coins{position:absolute;right:14px;top:14px;z-index:1;background:var(--gold);color:#3a2a05;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap;font-size:14px}
+.title{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px}
 .title span{background:linear-gradient(180deg,#fff6c9 0,#ffd34d 38%,#ff9a1a 62%,#ffe08a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(120,50,0,.5);filter:drop-shadow(0 3px 0 #7a2a05) drop-shadow(0 0 14px rgba(255,170,40,.55))}
 .t3d{font-size:clamp(44px,14vw,72px);letter-spacing:2px;animation:glow 2.4s ease-in-out infinite}
 .tm{font-size:clamp(34px,10vw,54px)}
 @keyframes glow{50%{filter:drop-shadow(0 3px 0 #7a2a05) drop-shadow(0 0 26px rgba(255,200,60,.9))}}
-.tag{margin:6px 0 0;opacity:.85;font-size:15px}
+.tag{margin:8px auto 0;font-size:15px;color:#fff;background:rgba(15,36,51,.55);display:inline-block;padding:4px 14px;border-radius:999px}
 .levels{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x proximity}
 .levels button{flex:none;min-width:64px;background:#2c5440;color:#fff;font-weight:700;font-size:14px;border:2px solid transparent;border-radius:999px;scroll-snap-align:center}
 .levels button.sel{background:var(--gold);color:#3a2a05;border-color:#fff3c4}
