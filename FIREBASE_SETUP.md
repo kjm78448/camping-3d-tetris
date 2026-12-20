@@ -16,7 +16,7 @@
 
 ## 3. 로그인 허용 주소 확인
 1. 왼쪽 **빌드 → Authentication → 설정 → 승인된 도메인**
-2. `kjm78448.github.io` 가 없으면 **도메인 추가**로 넣기
+2. `campfit.co.kr`, `www.campfit.co.kr`, `kjm78448.github.io` 가 없으면 **도메인 추가**로 넣기
    (나중에 내 도메인을 쓰게 되면 그 주소도 여기에 추가)
 
-끝! 사이트 주소: https://kjm78448.github.io/camping-3d-tetris/
+끝! 사이트 주소: https://campfit.co.kr/ (예전 주소 https://kjm78448.github.io/camping-3d-tetris/ 는 자동으로 넘어가요)
