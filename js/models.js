@@ -10,6 +10,30 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0) {
 const rbox = (w, h, d, r = .3, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01));
 
 /* =========================== 차량 =========================== */
+// 꼭짓점을 둥글게 깎은 다각형 모양 (창문, 창틀용)
+function roundedPoly(pts, r) {
+  const s = new THREE.Shape(), n = pts.length;
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+    const la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(p[0] - b[0], p[1] - b[1]);
+    const p0 = lerp(p, a, Math.min(.45, r / la)), p1 = lerp(p, b, Math.min(.45, r / lb));
+    if (i === 0) s.moveTo(...p0); else s.lineTo(...p0);
+    s.quadraticCurveTo(p[0], p[1], ...p1);
+  }
+  s.closePath();
+  return s;
+}
+// 트렁크 바퀴 하우스: 옆에서 보면 둥근 아치(돔) 모양
+export function wheelHouseGeo(sx, sy, sz) {
+  const s = new THREE.Shape(), r = Math.min(sy * .95, sz * .45);
+  s.moveTo(0, 0); s.lineTo(sz, 0); s.lineTo(sz, sy - r);
+  s.quadraticCurveTo(sz, sy, sz - r, sy); s.lineTo(r, sy); s.quadraticCurveTo(0, sy, 0, sy - r); s.lineTo(0, 0);
+  const bv = Math.min(.3, sx * .2);
+  const g = new THREE.ExtrudeGeometry(s, { depth: sx - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .6, bevelSegments: 3, curveSegments: 16 });
+  g.translate(-sz / 2, -sy / 2, -(sx - bv * 2) / 2); g.rotateY(Math.PI / 2);
+  return g;
+}
 // 차체 옆면 실루엣 (u: 뒤에서 앞으로, v: 높이) -> 두께 방향으로 돌출
 function sideShape(L, beltY, wheelZ, R, opts = {}) {
   const s = new THREE.Shape();
@@ -37,28 +61,41 @@ function centerShape(L, beltY, fromU) {
   return s;
 }
 // 실루엣(u,v) 돌출 -> 차량 좌표 (x: 폭, y: 높이, z: -u)
-function extrude(shape, depth, bevel = .35) {
-  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 18 });
+function extrude(shape, depth, bevel = .35, segs = 3) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: segs, curveSegments: 24 });
   g.rotateY(Math.PI / 2);
   return g;
 }
 
 function wheel(R, w, rimM, tireM, discM) {
   const g = new THREE.Group();
-  const pts = [];
-  for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + Math.PI * i / 12; pts.push(new THREE.Vector2(R * .72 + Math.cos(a) * R * .28, Math.sin(a) * w / 2)); }
-  const tire = new THREE.LatheGeometry(pts, 32); tire.rotateZ(Math.PI / 2);
-  add(g, tire, tireM);
-  const face = new THREE.CylinderGeometry(R * .7, R * .7, w * .8, 28); face.rotateZ(Math.PI / 2);
-  add(g, face, discM);
-  for (let i = 0; i < 6; i++) {
-    const piv = new THREE.Group(); piv.rotation.x = i * Math.PI / 3; g.add(piv);
-    add(piv, new THREE.BoxGeometry(w * .86, R * .5, R * .16), rimM, 0, R * .4, 0);
+  // 타이어: 옆면이 볼록하고 모서리가 둥근 단면을 회전
+  const pts = [], ri = R * .66;
+  for (let i = 0; i <= 24; i++) {
+    const a = -Math.PI / 2 + Math.PI * i / 24, c = Math.cos(a), sn = Math.sin(a);
+    const k = Math.sign(c) * Math.abs(c) ** .45, m = Math.sign(sn) * Math.abs(sn) ** .45; // 둥근 사각
+    pts.push(new THREE.Vector2(ri + (R - ri) * (.5 + .5 * k), m * w / 2));
   }
-  const hub = new THREE.CylinderGeometry(R * .2, R * .2, w * .95, 16); hub.rotateZ(Math.PI / 2);
+  const tire = new THREE.LatheGeometry(pts, 48); tire.rotateZ(Math.PI / 2);
+  add(g, tire, tireM);
+  // 트레드 홈
+  for (const x of [-w * .22, 0, w * .22]) {
+    const gr = new THREE.TorusGeometry(R - .02, .05, 6, 48); gr.rotateY(Math.PI / 2);
+    add(g, gr, discM, x, 0, 0);
+  }
+  const face = new THREE.CylinderGeometry(ri, ri, w * .7, 36); face.rotateZ(Math.PI / 2);
+  add(g, face, discM);
+  // 브레이크 캘리퍼
+  add(g, rbox(w * .4, R * .5, R * .25, .1), std(0xb3121b, { roughness: .4 }), 0, R * .32, R * .28);
+  // 5개 트윈 스포크
+  for (let i = 0; i < 5; i++) for (const d of [-.11, .11]) {
+    const piv = new THREE.Group(); piv.rotation.x = i * Math.PI * 2 / 5 + d; g.add(piv);
+    add(piv, rbox(w * .2, R * .46, R * .09, .04), rimM, w * .3, R * .38, 0);
+  }
+  const hub = new THREE.CylinderGeometry(R * .17, R * .2, w * .8, 20); hub.rotateZ(Math.PI / 2);
   add(g, hub, rimM);
-  const lip = new THREE.TorusGeometry(R * .69, R * .05, 8, 32); lip.rotateY(Math.PI / 2);
-  add(g, lip, rimM);
+  const lip = new THREE.TorusGeometry(ri - .04, R * .045, 10, 48); lip.rotateY(Math.PI / 2);
+  add(g, lip, rimM, w * .34, 0, 0); add(g, lip.clone(), rimM, -w * .34, 0, 0);
   return g;
 }
 
@@ -78,12 +115,25 @@ export function buildCar(car, dims, FLOOR) {
   const carpet = std(0x2b2b2d, { roughness: 1 });
   const seatM = std(0x3a3532, { roughness: .95 });
   const rearU = 8.6, frontU = L - 9.6, R = 3.4;
+  const cu0 = () => D + 2.3;
 
   // 옆판 2장 (휠아치 포함)
-  const side = sideShape(L, beltY, [rearU, frontU], R + .6, { arches: true });
+  // 옆판: 모서리를 크게 둥글린 돌출 (휠아치 포함)
+  const BV = Math.min(.9, (t - .3) / 2);
+  const side = sideShape(L, beltY, [rearU, frontU], R + .55 + BV, { arches: true });
   for (const s of [-1, 1]) {
-    const m = add(g, extrude(side, t - .7), paint);
-    m.position.x = s < 0 ? -cw / 2 + .35 : W / 2 + .35;
+    const m = add(g, extrude(side, t - BV * 2, BV, 5), paint);
+    m.position.x = (s < 0 ? -cw / 2 : W / 2) + BV;
+  }
+  // 휠아치 몰딩 (검은 플라스틱 테두리)
+  for (const u of [rearU, frontU]) for (const s of [-1, 1]) {
+    const arch = new THREE.TorusGeometry(R + .75, .28, 10, 28, Math.PI); arch.rotateY(Math.PI / 2);
+    add(g, arch, trim, s * (cw / 2 - .05), 3.3, -u);
+  }
+  // 문 틈, 손잡이
+  for (const s of [-1, 1]) {
+    for (const u of [L * .5 + 7.6, L * .5, cu0()]) add(g, new THREE.BoxGeometry(.06, beltY - 3.4, .08), black, s * (cw / 2 + .01), (beltY + 3.4) / 2, -u);
+    for (const u of [L * .5 + 2, L * .5 - 6]) add(g, rbox(.25, .35, 1.4, .15), chrome, s * (cw / 2 + .08), beltY - 1.2, -u);
   }
   // 가운데 (트렁크 앞쪽 실내 + 보닛)
   const cu = D + 2;
@@ -96,9 +146,9 @@ export function buildCar(car, dims, FLOOR) {
   for (const s of [-1, 1]) add(g, new THREE.BoxGeometry(.2, beltY - FLOOR, cu), trim, s * (W / 2 + .1), (beltY + FLOOR) / 2, -cu / 2);
 
   // 범퍼·하부
-  add(g, rbox(cw + .3, 2.4, 1.6, .5), trim, 0, 3.4, -.1);
+  add(g, rbox(cw + .1, 2.4, 1.8, .75, 4), trim, 0, 3.4, -.1);
   add(g, rbox(cw * .5, .6, .4, .2), chrome, 0, 2.6, .55);
-  add(g, rbox(cw + .3, 2.6, 1.6, .5), trim, 0, 3.5, -L + .3);
+  add(g, rbox(cw + .1, 2.6, 1.8, .75, 4), trim, 0, 3.5, -L + .3);
   add(g, rbox(cw - 1, 1.4, L - 2, .4), black, 0, 1.7, -L / 2);
   // 번호판
   const plateTex = canvasTex(256, 60, c => { c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, 256, 60); c.strokeStyle = '#1b2a4a'; c.lineWidth = 6; c.strokeRect(3, 3, 250, 54); c.fillStyle = '#1b2a4a'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('캠핑 1234', 128, 32); });
@@ -116,11 +166,25 @@ export function buildCar(car, dims, FLOOR) {
 
   // 유리 하우스
   const wsU = L - 11, topU = L - 17.5, rearTop = 1.2;
-  const gh = new THREE.Shape();
-  gh.moveTo(.5, beltY); gh.lineTo(wsU, beltY); gh.lineTo(topU, roofY - .1); gh.lineTo(rearTop, roofY - .1); gh.lineTo(.5, beltY);
+  // 창틀(검은 테두리)이 있는 둥근 옆창: 앞문, 뒷문, 쿼터창
+  const frameM = std(0x0d0e10, { roughness: .35, metalness: .2 });
+  const sideGlass = new THREE.MeshPhysicalMaterial({ color: 0x24384a, roughness: .02, metalness: .1, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, envMapIntensity: 1.6 });
+  const yTop = roofY - .25, bU = L * .5, cU = D + 2.6;
+  const winFront = [[bU + .45, beltY + .25], [wsU - .9, beltY + .25], [topU + .35, yTop - .15], [bU + .45, yTop - .15]];
+  const winRear = [[cU + .45, beltY + .25], [bU - .45, beltY + .25], [bU - .45, yTop - .15], [cU + .45, yTop - .15]];
+  const winQ = [[rearTop + .9, beltY + .25], [cU - .45, beltY + .25], [cU - .45, yTop - .15], [rearTop + .5, yTop - .15]];
+  const frameOut = roundedPoly([[.6, beltY - .05], [wsU - .2, beltY - .05], [topU - .2, yTop + .15], [rearTop - .2, yTop + .15]], 1.2);
+  // 창틀은 창문 자리를 뚫은 테두리 (안쪽 짐이 옆에서도 보이게)
+  for (const w of [winFront, winRear, winQ]) frameOut.holes.push(roundedPoly([...w].reverse(), .7));
   for (const s of [-1, 1]) {
-    const m = add(g, extrude(gh, .2, 0), glass); m.castShadow = false;
-    m.position.x = s * (cw / 2 - .6) - .1;
+    const fx = s * (cw / 2 - .55);
+    const fr = add(g, extrude(frameOut, .25, .08, 2), frameM); fr.position.x = fx - .12;
+    for (const w of [winFront, winRear, winQ]) {
+      const gm = add(g, extrude(roundedPoly(w, .7), .08, 0), sideGlass); gm.castShadow = false;
+      gm.position.x = fx + s * .3 - .04;
+    }
+    // 크롬 창틀 몰딩 (벨트라인)
+    add(g, rbox(.12, .14, wsU - 1.2, .06), chrome, s * (cw / 2 - .38), beltY + .05, -(wsU + .8) / 2);
   }
   // 앞유리
   const wsLen = Math.hypot(wsU - topU, roofY - beltY);
@@ -130,16 +194,16 @@ export function buildCar(car, dims, FLOOR) {
   const pillar = (u0, u1) => {
     for (const s of [-1, 1]) {
       const len = Math.hypot(u1 - u0, roofY - beltY);
-      const p = add(g, rbox(.5, len, .7, .2), black, s * (cw / 2 - .55), (beltY + roofY) / 2, -(u0 + u1) / 2);
+      const p = add(g, rbox(.55, len, .75, .26, 3), frameM, s * (cw / 2 - .55), (beltY + roofY) / 2, -(u0 + u1) / 2);
       p.rotation.x = Math.atan2(u0 - u1, roofY - beltY);
     }
   };
-  pillar(wsU, topU); pillar(L * .52, L * .5); pillar(cu + .3, cu + .3); pillar(.6, rearTop);
+  pillar(wsU, topU); pillar(bU, bU); pillar(cU, cU); pillar(.6, rearTop);
   // 지붕: 트렁크 위쪽은 반투명 (짐이 보이도록)
   const roofMat = paint.clone(); roofMat.transparent = true; roofMat.opacity = .16; roofMat.depthWrite = false;
   const fL = topU - cu;
-  add(g, rbox(cw - .6, .7, fL + .4, .3), paint, 0, roofY + .25, -(cu + topU) / 2);
-  add(g, rbox(cw - .6, .7, cu - .9, .3), roofMat, 0, roofY + .25, -(cu + 1.2) / 2).castShadow = false;
+  add(g, rbox(cw - .5, 1, fL + .6, .48, 4), paint, 0, roofY + .2, -(cu + topU) / 2);
+  add(g, rbox(cw - .5, 1, cu - .7, .48, 4), roofMat, 0, roofY + .2, -(cu + 1.2) / 2).castShadow = false;
   for (const s of [-1, 1]) {
     add(g, rbox(.35, .45, topU - 3, .15), chrome, s * (cw / 2 - 1.4), roofY + .95, -(topU + 2) / 2);
     for (const u of [2.5, topU - 1.5]) add(g, new THREE.BoxGeometry(.35, .5, .5), black, s * (cw / 2 - 1.4), roofY + .65, -u);
@@ -169,8 +233,9 @@ export function buildCar(car, dims, FLOOR) {
   const gateH = roofY - (FLOOR - .4), glassH = roofY - beltY - .3;
   const gateMats = [paint.clone(), glass.clone()];
   const lowH = gateH - glassH;
-  add(tg, rbox(cw - .8, lowH, .6, .3), gateMats[0], 0, -gateH + lowH / 2, .1).castShadow = false;
-  add(tg, rbox(cw - .8, glassH, .4, .2), gateMats[1], 0, -glassH / 2, 0).castShadow = false;
+  add(tg, rbox(cw - .8, lowH, .6, .45, 4), gateMats[0], 0, -gateH + lowH / 2, .1).castShadow = false;
+  add(tg, rbox(cw - .8, glassH + .2, .5, .5, 4), gateMats[0], 0, -glassH / 2, -.05).castShadow = false;
+  add(tg, rbox(cw - 2.2, glassH - .9, .3, .55, 4), gateMats[1], 0, -glassH / 2 - .1, .25).castShadow = false;
   const gateLight = add(tg, rbox(cw * .72, .45, .3, .12), tail, 0, -gateH + lowH - .7, .45); gateLight.visible = false;
   const spoiler = add(tg, rbox(cw * .6, .35, .2, .1), black, 0, -.2, .2); spoiler.visible = false; gateLight.userData.also = spoiler;
   tg.rotation.x = -1.72;

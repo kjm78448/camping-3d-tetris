@@ -2,7 +2,7 @@
 import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220g';
 import { playIntro } from './intro.js?v=1220g';
 import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220g';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220g';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220h';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];

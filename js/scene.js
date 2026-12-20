@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { buildCar, buildGear, groundTex } from './models.js';
+import { buildCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1220h';
 
 export const FLOOR = 7; // 적재함 바닥 높이 (칸, 70cm)
 
@@ -195,12 +195,11 @@ export class World {
     const trim = new THREE.MeshStandardMaterial({ color: 0x55565c, roughness: .7 });
     for (const w of wells) {
       const wg = new THREE.Group();
-      const body = new THREE.Mesh(new RoundedBoxGeometry(w.sx, w.sy, w.sz, 3, .35), wellMat);
+      const body = new THREE.Mesh(wheelHouseGeo(w.sx, w.sy, w.sz), wellMat);
       body.castShadow = body.receiveShadow = true; wg.add(body);
-      const lip = new THREE.Mesh(new RoundedBoxGeometry(w.sx + .06, .14, w.sz + .06, 2, .06), trim);
-      lip.position.y = w.sy / 2 - .05; wg.add(lip);
-      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w.sx, w.sy, w.sz)), new THREE.LineBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 }));
-      wg.add(edge);
+      // 바닥과 만나는 몰딩
+      const lip = new THREE.Mesh(new RoundedBoxGeometry(w.sx + .1, .18, w.sz + .1, 2, .08), trim);
+      lip.position.y = -w.sy / 2 + .09; wg.add(lip);
       wg.position.set(-W / 2 + w.x + w.sx / 2, FLOOR + w.y + w.sy / 2, -D + w.z + w.sz / 2);
       guide.parent.add(wg);
     }
