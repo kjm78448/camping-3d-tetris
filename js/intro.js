@@ -1,5 +1,5 @@
 // 모션그래픽 인트로 (캔버스 2D, 약 12초)
-// 숲 위로 하강 → 구름이 모였다 터지며 장면 전환 → 캠핑 짐이 트렁크에 테트리스처럼 쏙쏙
+// 하늘에서 하강 → 구름이 모였다 터지며 우리 집 앞으로 전환 → 캠핑 짐이 트렁크에 테트리스처럼 쏙쏙
 // → 트렁크 쾅 → 가족이 신나서 달려와 차에 타고 출발 → 운전석 아빠 클로즈업 엄지척 → 타이틀이 툭 떨어져 출렁
 // 기법은 나는여기(hellohereiam.com) 인트로를 바탕으로 했어요.
 
@@ -154,6 +154,51 @@ function person(ctx, x, y, s, o) {
 
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
 
+
+// 우리 집 (진입로 쪽에서 본 2층 주택, 현관은 오른쪽)
+function house(ctx, W, G, u) {
+  // 이웃집 (왼쪽 뒤)
+  ctx.fillStyle = '#E9DCC6'; ctx.fillRect(-20 * u, G - 120 * u, 120 * u, 120 * u);
+  ctx.fillStyle = '#8C5A4B'; ctx.beginPath(); ctx.moveTo(-30 * u, G - 118 * u); ctx.lineTo(40 * u, G - 170 * u); ctx.lineTo(110 * u, G - 118 * u); ctx.fill();
+  ctx.fillStyle = '#BFE3F5'; for (const wx of [10, 60]) { ctx.fillRect(wx * u, G - 95 * u, 24 * u, 22 * u); }
+  // 큰 나무
+  ctx.fillStyle = '#7A5230'; ctx.fillRect(112 * u, G - 70 * u, 8 * u, 70 * u);
+  ctx.fillStyle = '#3C7D45'; for (const [dx, dy, r] of [[116, -96, 30], [96, -80, 22], [136, -78, 22]]) { ctx.beginPath(); ctx.arc(dx * u, G + dy * u, r * u, 0, 7); ctx.fill(); }
+  // 우리 집 본채
+  const hx = 140 * u, hw = W - 120 * u, top = G - 200 * u;
+  ctx.fillStyle = '#F4EBDD'; ctx.fillRect(hx, top + 40 * u, hw, G - top - 40 * u);
+  ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(hx, top + 40 * u, hw, 6 * u);
+  // 지붕
+  ctx.fillStyle = '#B4553A'; ctx.beginPath(); ctx.moveTo(hx - 14 * u, top + 44 * u); ctx.lineTo(hx + hw * .45, top - 10 * u); ctx.lineTo(hx + hw + 14 * u, top + 44 * u); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2 * u;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx - 14 * u + i * 12 * u, top + 44 * u - i * 13 * u); ctx.lineTo(hx + hw + 14 * u - i * 12 * u, top + 44 * u - i * 13 * u); ctx.stroke(); }
+  ctx.fillStyle = '#8E8E8E'; ctx.fillRect(hx + hw * .2, top - 2 * u, 14 * u, 30 * u); // 굴뚝
+  // 2층 창문
+  for (const k of [.12, .42, .72]) {
+    const wx = hx + hw * k, wy = top + 58 * u;
+    ctx.fillStyle = '#fff'; ctx.fillRect(wx - 3 * u, wy - 3 * u, 46 * u, 36 * u);
+    ctx.fillStyle = '#BFE3F5'; ctx.fillRect(wx, wy, 40 * u, 30 * u);
+    ctx.fillStyle = '#fff'; ctx.fillRect(wx + 19 * u, wy, 2 * u, 30 * u); ctx.fillRect(wx, wy + 14 * u, 40 * u, 2 * u);
+    ctx.fillStyle = '#E58F8F'; ctx.fillRect(wx - 4 * u, wy + 32 * u, 48 * u, 6 * u); // 화분
+  }
+  // 1층 큰 창
+  ctx.fillStyle = '#fff'; ctx.fillRect(hx + hw * .1 - 3 * u, G - 82 * u, 96 * u, 50 * u);
+  ctx.fillStyle = '#BFE3F5'; ctx.fillRect(hx + hw * .1, G - 79 * u, 90 * u, 44 * u);
+  // 현관 (오른쪽): 지붕 차양, 문, 계단, 현관등, 우편함
+  const dx = W - 54 * u, dw = 40 * u;
+  ctx.fillStyle = '#8C5A4B'; ctx.beginPath(); ctx.moveTo(dx - 14 * u, G - 96 * u); ctx.lineTo(dx + dw / 2, G - 116 * u); ctx.lineTo(dx + dw + 14 * u, G - 96 * u); ctx.fill();
+  ctx.fillStyle = '#2E5E4E'; rrect(ctx, dx, G - 92 * u, dw, 78 * u, [10 * u, 10 * u, 0, 0]); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(dx + 8 * u, G - 82 * u, dw - 16 * u, 20 * u);
+  ctx.fillStyle = '#E8B64C'; ctx.beginPath(); ctx.arc(dx + dw - 8 * u, G - 50 * u, 2.5 * u, 0, 7); ctx.fill();
+  ctx.fillStyle = '#D8D2C6'; ctx.fillRect(dx - 8 * u, G - 14 * u, dw + 16 * u, 7 * u); ctx.fillRect(dx - 14 * u, G - 7 * u, dw + 28 * u, 7 * u);
+  ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.arc(dx - 8 * u, G - 70 * u, 4 * u, 0, 7); ctx.fill();
+  // 울타리·화단
+  ctx.fillStyle = '#5E9A4E'; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(hx + i * 16 * u, G - 6 * u, 10 * u, Math.PI, 0); ctx.fill(); }
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 10; i++) ctx.fillRect(4 * u + i * 12 * u, G - 26 * u, 5 * u, 26 * u);
+  ctx.fillRect(0, G - 20 * u, 126 * u, 4 * u);
+}
+
 function bubble(ctx, x, y, s, a, text) {
   if (s <= 0 || a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
   ctx.font = `800 17px ${FONT}`; const w = ctx.measureText(text).width + 26, h = 36;
@@ -221,19 +266,17 @@ export function playIntro(cv, o = {}) {
     const u = W / 360, G = H * .66;
     const drive = ei(seg(t, DRIVE, DRIVE + 1.1));
     const shake = (t > CLOSE + .28 && t < CLOSE + .55) ? Math.sin(t * 90) * 3 * (1 - seg(t, CLOSE + .28, CLOSE + .55)) : 0;
-    // 하늘·산·숲
+    // 하늘 + 우리 집 앞 (집에서 캠핑장으로 출발)
     const sky = ctx.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#9FD3F0'); sky.addColorStop(1, '#FFE6B8');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, G + 2);
-    ctx.fillStyle = '#FFD36A'; ctx.beginPath(); ctx.arc(W * .78, G * .32, 34 * u, 0, 7); ctx.fill();
-    ctx.fillStyle = '#9BB7C9'; ctx.beginPath(); ctx.moveTo(0, G); for (let i = 0; i <= 6; i++) ctx.lineTo(i * W / 6, G - (60 + (i % 2) * 70 + (i % 3) * 20) * u); ctx.lineTo(W, G); ctx.fill();
-    const tr = rng(11);
-    for (let i = 0; i < 16; i++) {
-      const x = tr() * W, h = (50 + tr() * 50) * u, w = h * .42;
-      ctx.fillStyle = ['#2F6B3A', '#3C7D45', '#285C33'][i % 3];
-      ctx.beginPath(); ctx.moveTo(x, G - h); ctx.lineTo(x + w / 2, G); ctx.lineTo(x - w / 2, G); ctx.fill();
-    }
+    ctx.fillStyle = '#FFD36A'; ctx.beginPath(); ctx.arc(W * .82, G * .2, 30 * u, 0, 7); ctx.fill();
+    cloud(ctx, W * .2, G * .18, .55 * u, .9); cloud(ctx, W * .62, G * .1, .4 * u, .8);
+    house(ctx, W, G, u);
+    // 잔디 + 집 앞 진입로
     ctx.fillStyle = '#8DB45E'; ctx.fillRect(0, G, W, H - G);
-    ctx.fillStyle = '#D9C9A3'; ctx.fillRect(0, G + 2 * u, W, 26 * u);
+    ctx.fillStyle = '#CFCAC0'; ctx.fillRect(0, G + 2 * u, W, 30 * u);
+    ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1.5 * u;
+    for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(i * W / 8, G + 2 * u); ctx.lineTo(i * W / 8 - 10 * u, G + 32 * u); ctx.stroke(); }
     // 차 (왼쪽을 보고 서 있고, 뒤쪽 트렁크가 오른쪽)
     const x0 = W * .07 - drive * W * 1.3 + shake, x1 = x0 + W * .74, by = G + 12 * u;
     const belt = by - 52 * u, roof = by - 92 * u;
@@ -340,12 +383,12 @@ export function playIntro(cv, o = {}) {
       person(ctx, px, py, sc * u, { ...p, pose, t, alpha: 1 - ek, flip });
     });
     // 말풍선
-    const bs = back(seg(t, CLOSE + .35, CLOSE + .6)), ba = 1 - seg(t, C2 + .1, C2 + .3);
-    bubble(ctx, x1 + 20 * u, fy - 102 * u, bs * u * 1.05, ba, '딱 맞게 다 실었다!');
+    const bs = back(seg(t, CLOSE + .28, CLOSE + .5)), ba = 1 - seg(t, C2 + .1, C2 + .3);
+    bubble(ctx, x1 + 20 * u, fy - 102 * u, bs * u * 1.05, ba, '이번에도 깔끔하게 성공!');
     const bk = back(seg(t, CHEER, CHEER + .25)), bka = 1 - seg(t, GO, GO + .2);
     bubble(ctx, W * .62, FY - 175 * u, bk * u * 1.2, bka, '신난다! 캠핑 간다!');
-    const bs2 = back(seg(t, DRIVE + .05, DRIVE + .3)), ba2 = 1 - seg(t, DRIVE + .9, DRIVE + 1.05);
-    bubble(ctx, Math.max(60 * u, x0 + 150 * u), belt - 50 * u, bs2 * u, ba2, '출발!');
+    const bs2 = back(seg(t, DRIVE, DRIVE + .2)), ba2 = 1 - seg(t, DRIVE + .35, DRIVE + .5);
+    bubble(ctx, x0 + 150 * u, belt - 50 * u, bs2 * u, ba2, '출발!');
   }
 
   // 운전석 아빠 클로즈업 → 엄지척
@@ -372,7 +415,10 @@ export function playIntro(cv, o = {}) {
     const tk = seg(t, CU + .5, CU + .85), ps = 3.3 * u * (1 + jig(t, CU + .85, .03, 26, 6) * 0);
     const bx = W * .52, by = H * .47 + 86 * 3.3 * u + bob;
     person(ctx, bx, by, ps, { kind: 'dad', top: '#2E7D5B', bottom: '#40342C', cap: FIRE, pose: 'drive', t, thumb: back(tk) });
-    ctx.strokeStyle = '#1D1D1D'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.moveTo(W * .37, H * .47); ctx.lineTo(W * .66, wb); ctx.stroke(); // 안전벨트
+    // 안전벨트: 어깨 뒤에서 가슴을 가로질러 허리로 (얼굴에 닿지 않게)
+    ctx.strokeStyle = '#1D1D1D'; ctx.lineWidth = 7 * u; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(bx - 24 * ps, by - 64 * ps); ctx.lineTo(bx + 15 * ps, by - 33 * ps); ctx.lineTo(bx + 15 * ps, wb); ctx.stroke();
+    ctx.fillStyle = '#9AA0A6'; rrect(ctx, bx + 9 * ps, by - 38 * ps, 12 * ps, 7 * ps, 2 * ps); ctx.fill(); // 버클
     ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 12 * u; ctx.beginPath(); ctx.ellipse(W * .22, wb - 4 * u, 52 * u, 22 * u, -.3, Math.PI, Math.PI * 2); ctx.stroke(); // 핸들
     ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(wl + 80 * u, wt); ctx.lineTo(wl + 140 * u, wt); ctx.lineTo(wl + 60 * u, wb); ctx.lineTo(wl + 20 * u, wb); ctx.fill();
