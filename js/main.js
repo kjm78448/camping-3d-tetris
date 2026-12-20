@@ -1,12 +1,12 @@
-// 캠핑 3D 테트리스 - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220p';
-import { playIntro } from './intro.js?v=1220r';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220p';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220p';
-import { wellsFor, wellsVolOf } from './pack.js?v=1220p';
-import { initMyCamp } from './mycamp.js?v=1220p';
-import { initStory } from './story.js?v=1220p';
-import { initTrend } from './trend.js?v=1220p';
+// 3D Camp Fit - 게임 진행
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220s';
+import { playIntro } from './intro.js?v=1220s';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220s';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220s';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220s';
+import { initMyCamp } from './mycamp.js?v=1220s';
+import { initStory } from './story.js?v=1220s';
+import { initTrend } from './trend.js?v=1220s';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -808,10 +808,10 @@ function showCert() {
       <p class="certNo">제 ${no} 호</p>
       <h2>수 료 증</h2>
       <p class="certName"><b></b> 님</p>
-      <p class="certBody">위 사람은 3D 캠핑 테트리스의 1단계부터 10단계까지 모든 짐싣기 도전을 완수하여, 어떤 차에도 캠핑 장비를 빈틈없이 실을 수 있는 <b>캠핑 짐싣기 마스터</b>임을 인증합니다.</p>
+      <p class="certBody">위 사람은 3D Camp Fit의 1단계부터 10단계까지 모든 짐싣기 도전을 완수하여, 어떤 차에도 캠핑 장비를 빈틈없이 실을 수 있는 <b>캠핑 짐싣기 마스터</b>임을 인증합니다.</p>
       <ul class="res"><li><span>10개 단계 최고점 합계</span><b>${total.toLocaleString()}점</b></li></ul>
       <p class="certDate">${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일</p>
-      <p class="certSign"><span class="t3d">3D</span> 캠핑 테트리스</p>
+      <p class="certSign"><span class="t3d">3D</span> CAMP FIT</p>
     </div>
     <div class="btns"><button id="certClose" class="big">확인</button></div>`;
   $('modalCard').querySelector('.certName b').textContent = p.nick;

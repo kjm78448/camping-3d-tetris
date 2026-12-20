@@ -1,19 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <!-- 캠핑 테트리스 심볼: 트렁크에 블록이 꽉 찬 SUV + 루프박스 -->
-  <rect width="120" height="120" rx="28" fill="#1F3D2B"/>
-  <rect x="44" y="25" width="42" height="8" rx="4" fill="#FF7A1A"/>
-  <path d="M14 66 Q14 58 22 58 L32 58 L44 36 Q46 33 50 33 L98 33 Q104 33 105 39 L108 58 L108 80 Q108 86 102 86 L20 86 Q14 86 14 80 Z" fill="#F3EAD7"/>
-  <path d="M36 57 L46 40 L62 40 L62 57 Z" fill="#9FD0E6"/>
-  <g>
-    <rect x="68" y="40" width="9" height="9" rx="1.5" fill="#E8B64C"/>
-    <rect x="77" y="40" width="9" height="9" rx="1.5" fill="#E8B64C"/>
-    <rect x="86" y="40" width="9" height="9" rx="1.5" fill="#2F6FB0"/>
-    <rect x="68" y="49" width="9" height="9" rx="1.5" fill="#FF7A1A"/>
-    <rect x="77" y="49" width="9" height="9" rx="1.5" fill="#2E7D5B"/>
-    <rect x="86" y="49" width="9" height="9" rx="1.5" fill="#2F6FB0"/>
-    <rect x="95" y="49" width="9" height="9" rx="1.5" fill="#2F6FB0"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 3D Camp Fit 심볼 (A안): 트렁크 프레임 + 꽉 찬 블록 + 체크, 아래로 양쪽 바퀴가 살짝 -->
+  <defs><clipPath id="cf"><rect width="200" height="200" rx="46"/></clipPath></defs>
+  <g clip-path="url(#cf)">
+    <rect width="200" height="200" fill="#1F3D2B"/>
+    <g>
+      <circle cx="58" cy="176" r="19" fill="#0B1A12"/><circle cx="58" cy="176" r="9" fill="#9AA5A0"/><circle cx="58" cy="176" r="3.5" fill="#0B1A12"/>
+      <circle cx="142" cy="176" r="19" fill="#0B1A12"/><circle cx="142" cy="176" r="9" fill="#9AA5A0"/><circle cx="142" cy="176" r="3.5" fill="#0B1A12"/>
+    </g>
+    <path d="M38 150 V78 Q38 54 62 50 L138 50 Q162 54 162 78 V150" fill="none" stroke="#F3EAD7" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="54" y="104" width="40" height="40" rx="7" fill="#FF7A1A"/><rect x="98" y="104" width="48" height="40" rx="7" fill="#E8B64C"/>
+    <rect x="54" y="68" width="56" height="32" rx="7" fill="#4F8AC9"/><rect x="114" y="68" width="32" height="32" rx="7" fill="#5DBB63"/>
+    <rect x="28" y="150" width="144" height="12" rx="6" fill="#F3EAD7"/>
+    <circle cx="160" cy="44" r="24" fill="#FF7A1A" stroke="#1F3D2B" stroke-width="6"/><path d="M149 44 l8 8 l14 -15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <circle cx="36" cy="86" r="11" fill="#1F3D2B"/><circle cx="36" cy="86" r="5" fill="#F3EAD7"/>
-  <circle cx="88" cy="86" r="11" fill="#1F3D2B"/><circle cx="88" cy="86" r="5" fill="#F3EAD7"/>
-  <rect x="104" y="62" width="4" height="8" rx="1" fill="#E85D5D"/>
 </svg>

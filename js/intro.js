@@ -1,5 +1,5 @@
 // 모션그래픽 인트로 (캔버스 2D, 약 12초)
-// 하늘에서 하강 → 구름이 모였다 터지며 우리 집 앞으로 전환 → 캠핑 짐이 트렁크에 테트리스처럼 쏙쏙
+// 하늘에서 하강 → 구름이 모였다 터지며 우리 집 앞으로 전환 → 캠핑 짐이 트렁크에 블록처럼 쏙쏙
 // → 트렁크 쾅 → 가족이 신나서 달려와 차에 타고 출발 → 운전석 아빠 클로즈업 엄지척 → 타이틀이 툭 떨어져 출렁
 // 기법은 나는여기(hellohereiam.com) 인트로를 바탕으로 했어요.
 
@@ -484,7 +484,7 @@ export function playIntro(cv, o = {}) {
       const g = ctx.createLinearGradient(0, y - size * u, 0, y); g.addColorStop(0, '#FFF6C9'); g.addColorStop(.45, '#FFD34D'); g.addColorStop(.7, '#FF9A1A'); g.addColorStop(1, '#FFE08A');
       ctx.fillStyle = g; ctx.fillText(txt, 0, y);
     };
-    line('3D', -14 * u, 64); line('캠핑 테트리스', 38 * u, 46);
+    line('3D', -14 * u, 64); line('CAMP FIT', 38 * u, 52);
     ctx.fillStyle = FIRE; ctx.beginPath(); const uy = 52 * u; ctx.moveTo(-130 * u, uy); ctx.lineTo(120 * u, uy - 5 * u); ctx.lineTo(140 * u, uy + 2 * u); ctx.lineTo(-90 * u, uy + 10 * u); ctx.closePath(); ctx.fill();
     ctx.restore();
     const ta = seg(t, TITLE_T + .6, TITLE_T + 1);

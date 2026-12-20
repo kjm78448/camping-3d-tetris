@@ -468,3 +468,11 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .foldInfo{margin:0;font-size:13px;line-height:1.5}
 .carSave{width:100%;margin:10px 0 4px}
 .carSave:disabled{background:#3f8f5f;box-shadow:none;opacity:1}
+
+/* 3D Camp Fit 워드마크 (A안) */
+.cfMark{font-family:Montserrat,'Black Han Sans',sans-serif;font-weight:900;line-height:.95;align-items:center;text-align:center}
+.cfMark .cf1{font-size:clamp(34px,11vw,50px);letter-spacing:-1.5px;white-space:nowrap;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.45)}
+.cfMark .cf1 i{font-style:normal;background:var(--fire,#FF7A1A);color:#fff;border-radius:10px;padding:0 7px;margin-right:5px;letter-spacing:-1px}
+.cfMark .cf2{font-size:clamp(12px,3.6vw,15px);letter-spacing:1.5px;color:#E8B64C;font-weight:800;margin-top:6px;text-align:center;align-self:center}
+.brandmark .cfMini{font:900 17px/1 Montserrat,sans-serif;letter-spacing:-.6px;color:#ffe08a}
+.brandmark .cfMini .b3d{font-weight:900;margin-right:4px}
