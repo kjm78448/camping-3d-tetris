@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1220l">
+<link rel="stylesheet" href="css/style.css?v=1220m">
 </head>
 <body>
 
@@ -124,14 +124,19 @@
   <p class="note">스토리는 내 계정에만 저장되는 나만의 기록이에요.</p>
 </section>
 <section id="trend" class="screen page">
-  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div></header>
-  <div class="soon">
-    <div class="soonIco">🔥</div>
-    <h2>요즘 뜨는 캠핑 장비</h2>
-    <p>쇼핑몰과 캠핑 카페에서 인기 있는 캠핑 용품을 모아, 리뷰와 판매량을 비교하고 구매처로 바로 갈 수 있게 보여 드릴 예정이에요.</p>
-    <ul><li>분야별 인기 순위 (텐트, 타프, 의자 등)</li><li>리뷰·판매량 비교</li><li>구매 사이트 연결</li></ul>
-    <span class="badge">준비 중</span>
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div><span class="trUpd" id="trUpdated"></span></header>
+  <nav class="chips trCats" id="trCats"></nav>
+  <div class="myBox trPref">
+    <h3>🎯 나에게 맞는 추천</h3>
+    <div class="trRow"><span>인원</span><div class="trPills" id="trPrefPpl"></div></div>
+    <div class="trRow"><span>예산</span><div class="trPills" id="trPrefBudget"></div></div>
+    <div class="trRow"><span>중요</span><div class="trPills" id="trPrefFocus"></div></div>
+    <div class="trPick" id="trPick"></div>
   </div>
+  <h3 class="trH">🔥 인기 순위</h3>
+  <div class="trAxis" id="trAxis"></div>
+  <div class="trList" id="trList"></div>
+  <p class="note">순위·가격·리뷰 요약은 2026년 12월 기준 참고용 추정치예요. 실제 가격은 구매처에서 확인해 주세요.</p>
 </section>
 
 <!-- 아래 메뉴 -->
@@ -185,6 +190,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1220l"></script>
+<script type="module" src="js/main.js?v=1220m"></script>
 </body>
 </html>

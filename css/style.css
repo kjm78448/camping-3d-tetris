@@ -379,3 +379,52 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .stPhotos button{position:absolute;right:4px;top:4px;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1}
 .stAdd{flex-direction:row!important;justify-content:center;align-items:center;min-height:46px;border:2px dashed rgba(232,182,76,.7);border-radius:12px;color:#ffe08a!important;cursor:pointer}
 .stForm .btns button:not(.big){background:#e5d8bb;color:#1d2a22}
+/* 트랜드 */
+.trUpd{font-size:12px;opacity:.7}
+.trCats{margin:8px -12px 6px}
+.trPref h3,.trH{font:400 19px/1.2 'Black Han Sans',sans-serif;color:#fff;margin:0}
+.trH{margin:16px 0 6px}
+.trRow{display:flex;align-items:center;gap:8px}
+.trRow>span{flex:none;width:34px;font-size:13px;font-weight:700;color:#cfe0d5}
+.trPills{display:flex;flex-wrap:wrap;gap:5px}
+.trPills button{min-height:32px;padding:4px 11px;border-radius:999px;background:#2c5440;color:#d7e6dc;font-size:13px;font-weight:700;border:2px solid #4f8a68}
+.trPills button.on{background:var(--gold);color:#3a2a05;border-color:#fff3c4}
+.trPick{background:var(--sand);color:#1d2a22;border-radius:14px;padding:12px;box-shadow:0 0 0 2px var(--gold),0 6px 18px rgba(0,0,0,.3)}
+.trPickTop{display:flex;align-items:center;gap:10px}
+.trPickTop div{flex:1;min-width:0}.trPickTop small{display:block;font-size:12px;color:#a0521a;font-weight:700}
+.trPickTop b{font-size:17px}.trPickTop em{font-style:normal;font-weight:900;color:#c4400a;white-space:nowrap}
+.trMedal{flex:none;background:linear-gradient(#ff8a3d,#e85d0c);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:6px 10px}
+.trPick ul{margin:8px 0 4px;padding-left:18px;font-size:14px;line-height:1.6}
+.trAlt{margin:4px 0 0;font-size:12.5px;color:#4b5a50}
+.trAxis{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin:0 4px 6px}
+.trList{display:flex;flex-direction:column;gap:10px}
+.trCard{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;cursor:pointer}
+.trCard.best{border-color:var(--gold)}
+.trCard.open{background:rgba(255,255,255,.13)}
+.trHead{display:flex;align-items:center;gap:10px}
+.trRank{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:400 18px 'Black Han Sans',sans-serif;background:#2c5440;color:#fff}
+.trRank.r1{background:linear-gradient(#ffe27a,#d9a21b);color:#3a2a05}.trRank.r2{background:linear-gradient(#f1f1f1,#a9b1b8);color:#222}.trRank.r3{background:linear-gradient(#f0b27a,#b4622a)}
+.trName{flex:1;min-width:0;display:flex;flex-direction:column}
+.trName small{font-size:12px;color:var(--gold);font-weight:700}
+.trName b{font-size:16px;color:#fff;line-height:1.3}
+.trName i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:6px;margin-left:3px;font-weight:900}
+.trUp{background:#d4141d;color:#fff}.trNew{background:#2f6fb0;color:#fff}.trOwn{background:#3f8f5f;color:#fff}
+.trRate{font-size:12px;opacity:.85}.trRate em{font-style:normal;color:#ffc93c;letter-spacing:-1px}
+.trPrice{flex:none;font-weight:900;color:#ffb27a;font-size:14px;text-align:right;max-width:92px}
+.trBar{position:relative;height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin:9px 0 7px}
+.trBar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffb27a,var(--fire));border-radius:3px}
+.trSpec{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.trSpec span{background:rgba(0,0,0,.25);border-radius:8px;padding:2px 7px}
+.trTap{font-size:12px;opacity:.6;text-align:center;margin-top:6px}
+.trMore{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.trPC{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trPC>div{background:rgba(0,0,0,.2);border-radius:12px;padding:8px 10px}
+.trPC h4{margin:0 0 4px;font-size:13px;color:#fff}
+.trPC ul{margin:0;padding-left:16px;font-size:13px;line-height:1.5}
+.trScore{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.trScore label{display:flex;align-items:center;gap:6px;font-size:12px}
+.trScore span{width:42px}.trScore i{flex:1;height:7px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
+.trScore b{display:block;height:100%;background:var(--gold)}
+.trBuy{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trBuy a{display:block;text-align:center;padding:10px 6px;border-radius:12px;font-weight:800;font-size:13.5px;text-decoration:none;background:#03c75a;color:#fff}
+.trBuy a+a{background:#e8473c}
