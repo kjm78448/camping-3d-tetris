@@ -19,14 +19,25 @@
   <div class="introBtns"><button id="introSound" hidden>소리 켜기</button><button id="introSkip">건너뛰기</button></div>
 </div>
 
+<!-- 로그인 / 회원가입 -->
+<div id="account" class="account" hidden>
+  <div class="acCard">
+    <img src="brand/symbol.svg" alt="" width="72" height="72">
+    <h2><span class="t3d">3D</span> 캠핑 테트리스</h2>
+    <div class="acBody"></div>
+  </div>
+</div>
+
 <!-- 1. 세팅: 슬롯머신 -->
 <section id="setup" class="screen on">
   <header class="hero">
+    <div class="user"><span class="who">🙂 <b id="userNick">손님</b></span><button id="certBtn" hidden>🎓 수료증</button><button id="logout" hidden>로그아웃</button></div>
     <div class="coins"><b id="coinN">0</b> 코인</div>
     <img class="logo" src="brand/symbol.svg" alt="" width="64" height="64">
     <h1 class="title"><span class="t3d">3D</span><span class="tm">캠핑 테트리스</span></h1>
     <p class="tag">차에 캠핑 장비를 꽉 채워 싣고 출발!</p>
   </header>
+  <p class="prog"><b id="progTxt"></b><span>1단계부터 차례로 열려요 · 10단계를 모두 완료하면 수료증!</span></p>
   <nav class="levels" id="levels" aria-label="레벨"></nav>
   <p class="lvinfo" id="lvinfo"></p>
 

@@ -1,6 +1,7 @@
 // 캠핑 3D 테트리스 - 게임 진행
 import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js';
 import { playIntro } from './intro.js';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js';
 import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -9,19 +10,22 @@ const cells = cm => Math.max(1, Math.ceil(cm / 10 - .05));
 const OUT = 9; // 트렁크 뒤쪽 대기 공간 (칸)
 const LIFT = 5; // 천장 위로 들어올릴 수 있는 칸
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('c3t_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('c3t_' + k, JSON.stringify(v)); } catch { } },
-};
-
 const S = {
-  level: store.get('level', 3), cur: 0,
-  coins: store.get('coins', 300),
+  level: 1, cur: 0, coins: 0,
+  prog: null, be: null, // 로그인한 사람의 진행 기록, 저장소
   setup: null, items: [], active: null, running: false, time: 0, world: null,
 };
 
-function setCoins(n) { S.coins = n; store.set('coins', n); $('coinN').textContent = n; }
-setCoins(S.coins);
+/* ---------- 진행 기록 저장 ---------- */
+let saving = Promise.resolve(), saveAgain = false, saveBusy = false;
+function save() {
+  if (!S.prog || !S.be) return;
+  if (saveBusy) { saveAgain = true; return; }
+  saveBusy = true;
+  saving = S.be.save(S.prog).catch(() => toast('기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요', 'bad'))
+    .finally(() => { saveBusy = false; if (saveAgain) { saveAgain = false; save(); } });
+}
+function setCoins(n) { S.coins = n; if (S.prog) { S.prog.coins = n; save(); } $('coinN').textContent = n; }
 
 /* ---------- 레벨 ---------- */
 const CAT_ORDER = ['tent', 'chair', 'table', 'bed', 'cooler', 'tarp', 'fire', 'kitchen', 'climate'];
@@ -155,7 +159,14 @@ function rowSpec(r) {
 }
 
 function drawLevels() {
-  $('levels').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-l="${i + 1}" class="${S.level === i + 1 ? 'sel' : ''}" aria-pressed="${S.level === i + 1}">${i + 1}단계</button>`).join('');
+  const p = S.prog;
+  $('levels').innerHTML = Array.from({ length: MAX_LEVEL }, (_, i) => {
+    const l = i + 1, done = p?.cleared.includes(l), open = p ? unlocked(p, l) : l === 1;
+    const cls = [S.level === l ? 'sel' : '', done ? 'clear' : '', open ? '' : 'lock'].join(' ');
+    return `<button data-l="${l}" class="${cls}" aria-pressed="${S.level === l}"${open ? '' : ' aria-disabled="true"'}>${done ? '✓ ' : open ? '' : '🔒 '}${l}단계</button>`;
+  }).join('');
+  const sel = $('levels').querySelector('.sel'); sel?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  if (p) $('progTxt').textContent = allCleared(p) ? '10단계 모두 완료!' : `${p.cleared.length} / ${MAX_LEVEL} 단계 완료`;
   const cfg = levelCfg(S.level), s = S.setup;
   $('lvinfo').textContent = `제한시간 ${fmtT(cfg.time + (s?.bonusTime || 0))} · 장비 ${cfg.categories.length}종${cfg.optional ? ` + 선택 ${cfg.optional}` : ''} · 트렁크 목표 약 ${Math.round(cfg.fill * 100)}% 채움`;
 }
@@ -496,8 +507,15 @@ function result(win) {
   const score = win ? Math.round((1000 + left * 10 + optN * 150 + fill * 5 - S.collapses * 50) * mult) : 0;
   const coins = win ? Math.round((60 + left / 2 + optN * 20) * mult) : 10;
   setCoins(S.coins + coins);
-  const best = store.get('best_lv' + s.level, 0);
-  if (score > best) store.set('best_lv' + s.level, score);
+  const P = S.prog, best = P.best[s.level] || 0, firstClear = win && !P.cleared.includes(s.level);
+  if (win) {
+    if (score > best) P.best[s.level] = score;
+    if (firstClear) P.cleared = [...P.cleared, s.level].sort((a, b) => a - b);
+  }
+  const certNew = win && allCleared(P) && !P.certAt;
+  if (certNew) P.certAt = Date.now();
+  save(); drawUser();
+  const nl = s.level < MAX_LEVEL ? s.level + 1 : 0;
   $('modalCard').innerHTML = win ? `
     <h2>출발! 캠핑장으로</h2>
     <p class="score">${score.toLocaleString()}<small>점</small></p>
@@ -508,8 +526,8 @@ function result(win) {
       <li><span>무너짐</span><b>${S.collapses}회</b></li>
       <li><span>획득 코인</span><b>+${coins}</b></li>
     </ul>
-    <p class="best">${score > best ? '최고 기록 달성!' : `최고 기록 ${best.toLocaleString()}점`}</p>
-    <div class="btns"><button id="again" class="big">새로 뽑기</button><button id="retry">같은 세팅 다시</button></div>` : `
+    <p class="best">${firstClear ? `${s.level}단계 완료!` : ''} ${score > best ? '최고 기록 달성!' : `최고 기록 ${best.toLocaleString()}점`}</p>
+    <div class="btns">${certNew ? '<button id="cert" class="big">🎓 수료증 받기</button>' : ''}${nl ? `<button id="next" class="${certNew ? '' : 'big'}">${nl}단계 도전하기</button>` : ''}<button id="again" class="${certNew || nl ? '' : 'big'}">${nl ? '이 단계 새로 뽑기' : '새로 뽑기'}</button><button id="retry">같은 세팅 다시</button></div>` : `
     <h2>시간 초과</h2>
     <p>아직 짐을 다 싣지 못했어요. 무거운 짐을 아래에, 긴 짐을 벽 쪽에 먼저 놓아 보세요.</p>
     <ul class="res"><li><span>위로 코인</span><b>+${coins}</b></li></ul>
@@ -601,11 +619,15 @@ function bindStick() {
 function bind() {
   $('levels').onclick = e => {
     const b = e.target.closest('button[data-l]'); if (!b || S.spinning) return;
-    S.level = +b.dataset.l; store.set('level', S.level); resetSetup();
+    const l = +b.dataset.l;
+    if (S.prog && !unlocked(S.prog, l)) { toast(`${l - 1}단계를 먼저 완료해야 열려요`, 'bad'); return; }
+    S.level = l; resetSetup();
   };
   $('lever').onclick = spin; $('spinBtn').onclick = spin; $('nextBtn').onclick = nextRow;
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
+  $('certBtn').onclick = showCert;
+  $('logout').onclick = () => { S.be?.logout?.(); location.reload(); };
   resetSetup();
   $('go').onclick = () => enterGame();
   $('start').onclick = () => { $('startCover').hidden = true; S.running = true; status(); toast('짐을 눌러서 트렁크로 옮기세요'); };
@@ -624,7 +646,14 @@ function bind() {
   bindStick();
   $('modal').onclick = e => {
     if (e.target.id === 'retry') { $('modal').hidden = true; enterGame(true); }
-    if (e.target.id === 'again') {
+    if (e.target.id === 'again' || e.target.id === 'next') {
+      $('modal').hidden = true;
+      if (e.target.id === 'next') S.level = Math.min(MAX_LEVEL, S.setup.level + 1);
+      document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
+      $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
+    }
+    if (e.target.id === 'cert') showCert();
+    if (e.target.id === 'certClose') {
       $('modal').hidden = true;
       document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
       $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
@@ -644,6 +673,42 @@ function bind() {
     else if (k === 'Backspace' || k === 'Delete') toPile();
   });
 }
+/* ---------- 로그인한 사람 / 수료증 ---------- */
+function drawUser() {
+  const p = S.prog; if (!p) return;
+  $('userNick').textContent = p.nick;
+  $('logout').hidden = S.be?.kind !== 'local';
+  $('certBtn').hidden = !p.certAt;
+  drawLevels();
+}
+function showCert() {
+  const p = S.prog; if (!p?.certAt) return;
+  const d = new Date(p.certAt);
+  const total = Object.values(p.best).reduce((a, b) => a + b, 0);
+  const no = 'C3T-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(p.createdAt % 100000).padStart(5, '0');
+  $('modalCard').innerHTML = `
+    <div class="cert">
+      <img class="seal" src="brand/symbol.svg" alt="">
+      <p class="certNo">제 ${no} 호</p>
+      <h2>수 료 증</h2>
+      <p class="certName"><b></b> 님</p>
+      <p class="certBody">위 사람은 3D 캠핑 테트리스의 1단계부터 10단계까지 모든 짐싣기 도전을 완수하여, 어떤 차에도 캠핑 장비를 빈틈없이 실을 수 있는 <b>캠핑 짐싣기 마스터</b>임을 인증합니다.</p>
+      <ul class="res"><li><span>10개 단계 최고점 합계</span><b>${total.toLocaleString()}점</b></li></ul>
+      <p class="certDate">${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일</p>
+      <p class="certSign"><span class="t3d">3D</span> 캠핑 테트리스</p>
+    </div>
+    <div class="btns"><button id="certClose" class="big">확인</button></div>`;
+  $('modalCard').querySelector('.certName b').textContent = p.nick;
+  $('modal').hidden = false;
+}
+function signedIn(p, be) {
+  S.prog = p; S.be = be;
+  p.cleared = Array.isArray(p.cleared) ? p.cleared : []; p.best = p.best || {};
+  S.coins = p.coins ?? 300; $('coinN').textContent = S.coins;
+  S.level = nextLevel(p);
+  drawUser(); resetSetup();
+}
+
 /* ---------- 인트로 ---------- */
 async function intro() {
   const box = $('intro'), v = $('introV'), src = 'media/intro.mp4';
@@ -667,6 +732,7 @@ async function intro() {
 
 bind();
 intro();
+startAccount({ el: $('account'), onIn: signedIn, toast });
 
 window.__game = S; // 디버그용
-window.__api = { select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };
+window.__api = { showCert, result, select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };

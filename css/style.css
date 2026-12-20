@@ -14,7 +14,7 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 /* 세팅 화면 */
 #setup{min-height:100dvh;background:linear-gradient(var(--forest) 0,var(--forest) 40%,var(--deep) 100%);color:var(--sand);padding:12px 14px 96px;max-width:760px;margin:0 auto}
 @media(min-width:760px){body:has(#setup.on){background:var(--deep)}}
-.hero{text-align:center;position:relative;margin:-12px -14px 0;padding:22px 14px 150px;background:url(../brand/hero.svg) 50% 100%/cover no-repeat,#0F2433;min-height:400px}
+.hero{text-align:center;position:relative;margin:-12px -14px 0;padding:58px 14px 150px;background:url(../brand/hero.svg) 50% 100%/cover no-repeat,#0F2433;min-height:400px}
 .logo{display:block;margin:0 auto -4px;width:60px;height:60px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 @media(min-width:760px){.hero{min-height:460px;border-radius:0 0 24px 24px}}
 .coins{position:absolute;right:14px;top:14px;z-index:1;background:var(--gold);color:#3a2a05;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap;font-size:14px}
@@ -173,3 +173,41 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .intro [hidden]{display:none}
 .introBtns{position:absolute;z-index:2;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
 .introBtns button{background:rgba(12,30,44,.45);color:#fff;border:0;border-radius:999px;padding:0 16px;font-size:14px;font-weight:700}
+
+/* 계정 / 진행 / 수료증 */
+.user{position:absolute;left:14px;top:14px;z-index:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:62%}
+.user .who{background:rgba(15,36,51,.7);color:#fff;padding:5px 11px;border-radius:999px;font-size:14px;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.user button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:999px;background:rgba(255,255,255,.88);color:#1F3D2B;font-weight:700}
+.user #certBtn{background:var(--gold);color:#3a2a05}
+.prog{text-align:center;margin:12px 0 0;display:flex;flex-direction:column;gap:2px}
+.prog b{font-size:16px;color:var(--gold)}
+.prog span{font-size:12px;opacity:.8}
+.levels button.clear{background:#5aa36f;color:#fff;border-color:#bfe8c9}
+.levels button.clear.sel{background:var(--gold);color:#3a2a05;border-color:#fff3c4}
+.levels button.lock{background:#2a3a31;color:#8c9a91;border-style:dashed;border-color:#4b5f53}
+.account{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,rgba(31,61,43,.85),rgba(10,22,15,.96)),url(../brand/hero.svg) 50% 100%/cover no-repeat}
+.account[hidden]{display:none}
+.acCard{background:var(--sand);color:#1d2a22;border-radius:22px;border:4px solid var(--gold);padding:22px 20px;width:100%;max-width:360px;text-align:center}
+.acCard h2{font:400 26px/1.2 'Black Han Sans',sans-serif;color:var(--forest);margin:6px 0 12px}
+.acCard h2 .t3d{background:var(--fire);color:#fff;border-radius:8px;padding:0 6px;animation:none;font-size:inherit}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#e5d8bb;border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{min-height:40px;font-weight:700;color:#5d5340}
+.tabs button.on{background:#fff;color:var(--forest);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.acForm{display:flex;flex-direction:column;gap:10px;text-align:left}
+.acForm label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#4a5a50}
+.acForm input{font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid #d3c49f;background:#fff;color:#1d2a22;min-height:46px}
+.acForm input:focus{outline:none;border-color:var(--fire)}
+.acForm .big{margin-top:4px}
+.acErr{color:#c0392b;font-size:13px;min-height:1em;margin:0}
+.acHi{font-size:16px;line-height:1.5;margin:4px 0 14px}
+.acNote{font-size:12px;color:#6b6553;margin:12px 0 0;line-height:1.5}
+.cert{position:relative;background:#fffaf0;border:3px double #b8892e;outline:6px solid #fffaf0;outline-offset:-12px;border-radius:12px;padding:24px 16px 18px;color:#2b2416}
+.cert .seal{width:64px;height:64px}
+.certNo{font-size:11px;color:#8a7650;margin:4px 0 0}
+.cert h2{font:400 36px/1.2 'Black Han Sans',sans-serif;letter-spacing:6px;color:#7a4b0b;margin:4px 0 10px}
+.certName{font-size:16px;margin:0 0 10px}
+.certName b{font:400 30px 'Black Han Sans',sans-serif;color:var(--forest);border-bottom:2px solid #b8892e;padding:0 8px}
+.certBody{font-size:14px;line-height:1.7;text-align:left;margin:0 0 10px}
+.certDate{font-size:14px;margin:10px 0 2px}
+.certSign{font:400 18px 'Black Han Sans',sans-serif;color:var(--forest);margin:0}
+.certSign .t3d{background:var(--fire);color:#fff;border-radius:6px;padding:0 5px;font-size:inherit;animation:none}
