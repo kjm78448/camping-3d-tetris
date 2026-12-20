@@ -155,6 +155,29 @@ function person(ctx, x, y, s, o) {
 function star(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
 
 
+// 웃는 해 (햇살이 천천히 돌고, 살짝 통통 튀어요)
+function sun(ctx, x, y, r, t) {
+  const br = 1 + Math.sin(t * 4) * .05;
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 3) * r * .1); ctx.rotate(Math.sin(t * 2.4) * .14); ctx.scale(br, 2 - br);
+  ctx.save(); ctx.rotate(t * .6); ctx.fillStyle = '#FFC93C';
+  for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(-r * .16, -r * 1.12); ctx.lineTo(0, -r * (1.42 + (i % 2) * .14 + Math.sin(t * 6 + i) * .12)); ctx.lineTo(r * .16, -r * 1.12); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = '#FFD36A'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(-r * .35, -r * .4, r * .25, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#7A4A12'; ctx.lineWidth = r * .09; ctx.lineCap = 'round';
+  const wink = (t % 2.6) > 2.3; // 가끔 한쪽 눈 찡긋
+  for (const ex of [-.36, .36]) {
+    ctx.beginPath();
+    if (wink && ex > 0) { ctx.moveTo(ex * r - r * .14, -r * .1); ctx.lineTo(ex * r + r * .14, -r * .1); }
+    else ctx.arc(ex * r, -r * .08, r * .14, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,120,90,.45)'; for (const cx of [-.58, .58]) { ctx.beginPath(); ctx.ellipse(cx * r, r * .2, r * .16, r * .1, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#B5482E'; ctx.beginPath(); ctx.moveTo(-r * .38, r * .18); ctx.quadraticCurveTo(0, r * .26, r * .38, r * .18); ctx.quadraticCurveTo(0, r * .72, -r * .38, r * .18); ctx.fill();
+  ctx.fillStyle = '#F07C7C'; ctx.beginPath(); ctx.ellipse(0, r * .44, r * .16, r * .08, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
 // 우리 집 (진입로 쪽에서 본 2층 주택, 현관은 오른쪽)
 function house(ctx, W, G, u) {
   // 이웃집 (왼쪽 뒤)
@@ -269,7 +292,7 @@ export function playIntro(cv, o = {}) {
     // 하늘 + 우리 집 앞 (집에서 캠핑장으로 출발)
     const sky = ctx.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#9FD3F0'); sky.addColorStop(1, '#FFE6B8');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, G + 2);
-    ctx.fillStyle = '#FFD36A'; ctx.beginPath(); ctx.arc(W * .82, G * .2, 30 * u, 0, 7); ctx.fill();
+    sun(ctx, W * .82, G * .2, 30 * u, t);
     cloud(ctx, W * .2, G * .18, .55 * u, .9); cloud(ctx, W * .62, G * .1, .4 * u, .8);
     house(ctx, W, G, u);
     // 잔디 + 집 앞 진입로
