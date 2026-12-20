@@ -1,6 +1,7 @@
 // 계정과 진행 기록
 // - Claude 앱/웹에서 열면: 로그인된 Claude 계정으로 자동 로그인, 기록은 계정별 비공개 저장소(db)에 저장
-// - 그 밖의 곳(로컬 테스트 등): 이 기기에만 저장되는 닉네임 + 비밀번호 계정
+// - 웹사이트: 구글 로그인(Firebase), 자동 로그인 선택, 기록·스토리·사진은 Firebase에 저장
+// - 연결이 안 될 때나 ?local: 이 기기에만 저장되는 닉네임 + 비밀번호 계정
 export const MAX_LEVEL = 10;
 
 export function blankProgress(nick) {
@@ -70,6 +71,88 @@ function cloudBackend() {
   };
 }
 
+
+/* ---------- Firebase (웹사이트용: 구글 로그인 + Firestore + Storage) ---------- */
+// 나는여기와 같은 Firebase 프로젝트를 쓰고, 데이터베이스만 'camping' 으로 따로 둬요.
+export const FIREBASE = {
+  apiKey: 'AIzaSyA3V4N87KzbnyEa6mMu9SVnEogbYvnV4xM', authDomain: 'web-e6daf.firebaseapp.com', projectId: 'web-e6daf',
+  storageBucket: 'web-e6daf.firebasestorage.app', messagingSenderId: '95498581570', appId: '1:95498581570:web:9e7c6eefcf09e8b18b9fdb',
+  firestoreDb: 'camping',
+};
+const FBV = '13.4.0';
+async function firebaseBackend(cfg) {
+  const base = `https://www.gstatic.com/firebasejs/${FBV}/`;
+  const [A, U, F, St] = await Promise.all(['app', 'auth', 'firestore', 'storage'].map(n => import(base + 'firebase-' + n + '.js')));
+  const app = A.initializeApp(cfg, 'camping');
+  const auth = U.getAuth(app); auth.languageCode = 'ko';
+  const db = F.getFirestore(app, cfg.firestoreDb || '(default)');
+  const st = St.getStorage(app);
+  const auto = () => LS.get('autoLogin', true);
+  try { await U.setPersistence(auth, auto() ? U.browserLocalPersistence : U.browserSessionPersistence); } catch { }
+  const uid = () => auth.currentUser?.uid;
+  const me = () => F.doc(db, 'users', uid());
+  const posts = () => F.collection(db, 'users', uid(), 'stories');
+  const clean = o => JSON.parse(JSON.stringify(o));
+  const provider = () => { const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+  const be = {
+    kind: 'firebase', U, auth,
+    async ready() { await auth.authStateReady(); try { await U.getRedirectResult(auth); } catch { } return auth.currentUser; },
+    async google(keep) {
+      LS.set('autoLogin', !!keep);
+      try { await U.setPersistence(auth, keep ? U.browserLocalPersistence : U.browserSessionPersistence); } catch { }
+      try { await U.signInWithPopup(auth, provider()); }
+      catch (e) {
+        if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return U.signInWithRedirect(auth, provider());
+        if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return null;
+        throw e;
+      }
+      return auth.currentUser;
+    },
+    async setAuto(keep) { LS.set('autoLogin', !!keep); try { await U.setPersistence(auth, keep ? U.browserLocalPersistence : U.browserSessionPersistence); } catch { } },
+    auto,
+    user: () => auth.currentUser,
+    async load() { const s = await F.getDoc(me()); return s.exists() ? s.data() : null; },
+    async save(p) { await F.setDoc(me(), clean(p)); },
+    async logout() { await U.signOut(auth); },
+    async deleteAccount() {
+      const q = await F.getDocs(posts());
+      for (const d of q.docs) { await be.stories.del(d.id, d.data()); }
+      await F.deleteDoc(me());
+      try { await auth.currentUser.delete(); }
+      catch (e) {
+        if (e.code !== 'auth/requires-recent-login') throw e;
+        await U.reauthenticateWithPopup(auth.currentUser, provider()); await auth.currentUser.delete();
+      }
+    },
+    stories: {
+      async list() { const q = await F.getDocs(posts()); return q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => b.at - a.at); },
+      async put(post) { const { id, ...body } = post; await F.setDoc(F.doc(posts(), id), clean(body)); },
+      async del(id, data) {
+        const ref = F.doc(posts(), id);
+        const post = data || (await F.getDoc(ref)).data() || {};
+        for (const ph of post.photos || []) if (String(ph.id).startsWith('camping/')) await St.deleteObject(St.ref(st, ph.id)).catch(() => { });
+        await F.deleteDoc(ref);
+      },
+      async canPhoto() { return true; },
+      async photo(file) {
+        const cv = await shrink(file, 1600, .85);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
+        const path = `camping/${uid()}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+        const r = St.ref(st, path);
+        await St.uploadBytes(r, blob, { contentType: 'image/jpeg' });
+        return { id: path, url: await St.getDownloadURL(r) };
+      },
+    },
+  };
+  return be;
+}
+
+/* ---------- 약관 (요약) ---------- */
+const TERMS = {
+  terms: '캠핑 3D 테트리스는 캠핑 짐싣기 게임과 장비 관리, 기록 기능을 무료로 제공해요. 다른 사람의 권리를 침해하거나 법에 어긋나는 글·사진은 올릴 수 없고, 이런 내용은 예고 없이 지워질 수 있어요. 서비스 내용은 바뀌거나 중단될 수 있어요.',
+  privacy: '수집 항목: 구글 계정의 고유 번호, 닉네임, 게임 기록, 직접 등록한 장비·차량·스토리(글, 사진). 목적: 로그인과 기록 저장. 보관: 탈퇴하면 바로 지워져요. 이메일과 이름은 저장하지 않아요. 저장 위치: Google Firebase.',
+};
+
 /* ---------- 이 기기 계정 (localStorage) ---------- */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('c3t_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -135,7 +218,9 @@ export function startAccount({ el, onIn, toast }) {
         <p class="acErr" role="alert"></p>
         <button class="big" type="submit">${mode === 'signup' ? '가입하고 1단계 시작' : '로그인'}</button>
       </form>
-      <p class="acNote">${note}</p>`);
+      <p class="acNote">${note}</p>
+      ${fbe ? '<button class="acLink" id="acBack">구글 계정으로 로그인하기</button>' : ''}`);
+    if (fbe) $('#acBack').onclick = () => fbLogin();
     $('.tabs').onclick = e => { const b = e.target.closest('button[data-m]'); if (b) { mode = b.dataset.m; localForm(note); } };
     $('.acForm').onsubmit = async e => {
       e.preventDefault();
@@ -177,10 +262,83 @@ export function startAccount({ el, onIn, toast }) {
     }
   };
 
+  /* ----- 웹사이트: 구글 로그인 ----- */
+  const inApp = () => /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+  let fbe = null;
+  const fbLogin = (err = '') => {
+    show(`
+      <p class="acHi">구글 계정으로 3초 만에 시작해요.</p>
+      ${inApp() ? `<p class="acWarn">카카오톡 같은 앱 안의 브라우저에서는 구글 로그인이 막혀 있어요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.</p>` : ''}
+      <button class="gBtn" id="gIn"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Google 계정으로 계속하기</span></button>
+      <label class="acChk"><input type="checkbox" id="acAuto" ${fbe.auto() ? 'checked' : ''}> 이 기기에서 자동 로그인 <small>(다음부터 바로 시작)</small></label>
+      <p class="acErr" role="alert">${err}</p>
+      <p class="acNote">처음이면 로그인 뒤 닉네임만 정하면 가입이 끝나요. 기록은 계정에 저장돼서 휴대폰·컴퓨터 어디서든 이어서 할 수 있어요.</p>
+      <button class="acLink" id="acLocal">구글 계정 없이 이 기기에서만 하기</button>`);
+    $('#gIn').onclick = async () => {
+      const b = $('#gIn'); b.disabled = true; $('.acErr').textContent = '';
+      try { const u = await fbe.google($('#acAuto').checked); if (u) fbGo(); else b.disabled = false; }
+      catch (e) { b.disabled = false; $('.acErr').textContent = '로그인하지 못했어요: ' + (e.code || e.message); }
+    };
+    $('#acLocal').onclick = () => localForm('이 계정과 기록은 지금 쓰는 이 기기(브라우저)에만 저장돼요.');
+  };
+  const fbSignup = () => {
+    const u = fbe.user();
+    show(`
+      <p class="acHi">반가워요! 닉네임만 정하면 가입이 끝나요.</p>
+      <form class="acForm">
+        <label>닉네임 <small>(수료증과 스토리에 쓰여요)</small><input name="nick" maxlength="12" required value="${(u?.displayName || '').replace(/[<>"&]/g, '').slice(0, 12)}"></label>
+        <div class="acConsent">
+          <label class="acChk all"><input type="checkbox" id="cAll"> <b>모두 동의해요</b></label>
+          <label class="acChk"><input type="checkbox" class="cc" name="terms"> [필수] 서비스 이용약관 <button type="button" class="acView" data-d="terms">보기</button></label>
+          <label class="acChk"><input type="checkbox" class="cc" name="privacy"> [필수] 개인정보 수집·이용 <button type="button" class="acView" data-d="privacy">보기</button></label>
+          <label class="acChk"><input type="checkbox" class="cc" name="age"> [필수] 만 14세 이상이에요</label>
+          <p class="acDoc" hidden></p>
+        </div>
+        <p class="acErr" role="alert"></p>
+        <button class="big" type="submit">가입하고 1단계 시작</button>
+      </form>
+      <button class="acLink" id="acOut">다른 계정으로 로그인</button>`);
+    const f = $('.acForm');
+    $('#cAll').onchange = e => f.querySelectorAll('.cc').forEach(c => c.checked = e.target.checked);
+    f.querySelectorAll('.cc').forEach(c => c.onchange = () => { $('#cAll').checked = [...f.querySelectorAll('.cc')].every(x => x.checked); });
+    f.querySelectorAll('.acView').forEach(b => b.onclick = () => { const d = $('.acDoc'); const t = TERMS[b.dataset.d]; d.hidden = !d.hidden && d.textContent === t; d.textContent = t; });
+    $('#acOut').onclick = async () => { await fbe.logout(); fbLogin(); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const n = f.nick.value.trim(); if (!n) return;
+      if (![...f.querySelectorAll('.cc')].every(x => x.checked)) { $('.acErr').textContent = '필수 항목에 모두 동의해 주세요.'; return; }
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      const now = Date.now(), p = { ...blankProgress(n), consents: { terms: now, privacy: now, age: now } };
+      try { await fbe.save(p); finish(p, fbe); toast?.(`${n}님, 가입을 환영해요!`); }
+      catch (err) { btn.disabled = false; $('.acErr').textContent = '저장하지 못했어요: ' + (err.code || err.message); }
+    };
+  };
+  const fbGo = async () => {
+    show('<p class="acHi">기록을 불러오는 중…</p>');
+    try {
+      const p = await fbe.load();
+      if (p && p.consents) { finish(p, fbe); toast?.(`${p.nick}님, 다시 오셨네요!`); }
+      else fbSignup();
+    } catch (e) {
+      show(`<p class="acHi">기록을 불러오지 못했어요.</p><p class="acErr">${e.code || e.message}</p><button class="big" id="acRetry">다시 시도</button>`);
+      $('#acRetry').onclick = fbGo;
+    }
+  };
+
   // 이미 이 기기에서 로그인해 둔 계정이면 바로 이어서
   if (!cloud) {
-    const p = local.resume();
-    if (p) { finish(p, local); toast?.(`${p.nick}님, 다시 오셨네요!`); return { local }; }
+    const lp = local.resume();
+    if (lp) { finish(lp, local); toast?.(`${lp.nick}님, 다시 오셨네요!`); return { local }; }
+    if (FIREBASE && !/[?&]local\b/.test(location.search)) {
+      show('<p class="acHi">로그인 확인 중…</p>');
+      firebaseBackend(FIREBASE).then(async b => {
+        fbe = b;
+        const u = await b.ready();
+        if (u) fbGo(); else fbLogin();
+      }).catch(() => localForm('로그인 서버에 연결하지 못했어요. 지금은 이 기기에만 저장되는 계정으로 시작할 수 있어요.'));
+      return { local };
+    }
+
     localForm('이 계정과 기록은 지금 쓰는 이 기기(브라우저)에만 저장돼요.');
     return { local };
   }

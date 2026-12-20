@@ -1,12 +1,12 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220m';
-import { playIntro } from './intro.js?v=1220m';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220m';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220m';
-import { wellsFor, wellsVol } from './pack.js?v=1220m';
-import { initMyCamp } from './mycamp.js?v=1220m';
-import { initStory } from './story.js?v=1220m';
-import { initTrend } from './trend.js?v=1220m';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220n';
+import { playIntro } from './intro.js?v=1220n';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220n';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220n';
+import { wellsFor, wellsVol } from './pack.js?v=1220n';
+import { initMyCamp } from './mycamp.js?v=1220n';
+import { initStory } from './story.js?v=1220n';
+import { initTrend } from './trend.js?v=1220n';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -745,7 +745,14 @@ function bind() {
       showScreen('setup'); resetSetup();
     }
     if (e.target.id === 'cert') showCert();
-    if (e.target.id === 'logout') { S.be?.logout?.(); location.reload(); }
+    if (e.target.id === 'logout') { Promise.resolve(S.be?.logout?.()).finally(() => location.reload()); }
+    if (e.target.id === 'meAuto') S.be?.setAuto?.(e.target.checked);
+    if (e.target.id === 'quit') {
+      const b = e.target;
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말 탈퇴할까요? 기록과 스토리가 모두 지워져요. 한 번 더 누르면 탈퇴해요'; return; }
+      b.disabled = true; b.textContent = '탈퇴하는 중…';
+      S.be.deleteAccount().then(() => location.reload()).catch(err => { b.disabled = false; b.textContent = '탈퇴하지 못했어요: ' + (err.code || err.message); });
+    }
     if (e.target.id === 'close') $('modal').hidden = true;
     if (e.target.id === 'certClose') {
       $('modal').hidden = true;
@@ -831,7 +838,8 @@ function showMe() {
     <p class="meNick"><b></b> 님</p>
     <div class="meStats"><div><small>완료</small><b>${p.cleared.length} / ${MAX_LEVEL}</b></div><div><small>코인</small><b>${S.coins.toLocaleString()}</b></div></div>
     <ul class="res meLv">${rows}</ul>
-    <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind === 'local' ? '<button id="logout">로그아웃</button>' : ''}</div>`;
+    <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind !== 'cloud' ? '<button id="logout">로그아웃</button>' : ''}</div>
+    ${S.be?.kind === 'firebase' ? `<div class="meAcct"><label class="acChk"><input type="checkbox" id="meAuto" ${S.be.auto() ? 'checked' : ''}> 이 기기에서 자동 로그인</label><button id="quit" class="acLink">회원 탈퇴</button></div>` : ''}`;
   $('modalCard').querySelector('.meNick b').textContent = p.nick;
   $('modal').hidden = false;
 }

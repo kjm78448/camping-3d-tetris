@@ -428,3 +428,21 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .trBuy{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .trBuy a{display:block;text-align:center;padding:10px 6px;border-radius:12px;font-weight:800;font-size:13.5px;text-decoration:none;background:#03c75a;color:#fff}
 .trBuy a+a{background:#e8473c}
+/* 구글 로그인 / 가입 */
+.gBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:800;font-size:16px;border:2px solid #d6d0bf;box-shadow:0 3px 0 #c9c1aa}
+.gBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #c9c1aa}
+.gBtn:disabled{opacity:.6}
+.acChk{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px;margin:10px 2px 0;line-height:1.4}
+.acChk input{width:20px;height:20px;flex:none;accent-color:var(--fire)}
+.acChk small{opacity:.65}
+.acLink{background:none;border:0;color:#6b6553;text-decoration:underline;font-size:13px;margin-top:10px;padding:6px;min-height:auto;box-shadow:none}
+.acWarn{background:#fff2d6;border:1px solid #e8b64c;border-radius:10px;padding:8px 10px;font-size:13px;text-align:left;line-height:1.5}
+.acConsent{background:#fff;border-radius:12px;padding:6px 12px 10px;text-align:left}
+.acConsent .acChk.all{border-bottom:1px solid #e6dfcc;padding-bottom:8px}
+.acView{margin-left:auto;background:none;border:0;color:#a0521a;text-decoration:underline;font-size:12.5px;padding:2px 4px;min-height:auto;box-shadow:none}
+.acDoc{font-size:12px;line-height:1.55;color:#4b5a50;background:#f6f1e4;border-radius:8px;padding:8px;margin:8px 0 0}
+.acForm small{font-weight:400;opacity:.7}
+.meAcct{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;border-top:1px solid rgba(0,0,0,.1);padding-top:6px}
+.meAcct .acChk{margin:0}
+.acForm label.acChk{flex-direction:row;font-weight:400;color:#1d2a22;font-size:14px}
+.acForm .acChk input{min-height:0;padding:0;width:20px;height:20px}.acConsent .acChk{margin:0;padding:7px 0}

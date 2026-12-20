@@ -1,0 +1,26 @@
+rules_version = '2';
+// 캠핑 3D 테트리스 — Firestore 데이터베이스 'camping' 의 규칙
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // 회원 기록 (닉네임, 단계, 코인, 나의 창고·내 차 등): 본인만
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() > 0 && request.resource.data.nick.size() <= 12
+        && request.resource.data.consents.privacy is number;
+
+      // 스토리 (장비 리뷰, 캠핑장 리뷰, 캠핑 일기): 본인만
+      match /stories/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string && request.resource.data.title.size() <= 50
+          && request.resource.data.text is string && request.resource.data.text.size() <= 3000
+          && (!('photos' in request.resource.data) || request.resource.data.photos.size() <= 6);
+      }
+    }
+  }
+}
