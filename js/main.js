@@ -136,7 +136,7 @@ function rerollRow(s, ri) {
 }
 
 /* ---------- 슬롯머신 ---------- */
-const RH = 58;
+const RH = 80;
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const fmtT = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 
@@ -282,6 +282,7 @@ function pullLever() {
   lever.classList.remove('pull'); slot.classList.remove('kick');
   void lever.offsetWidth;
   lever.classList.add('pull'); slot.classList.add('kick');
+  $('spinBtn').classList.add('press'); setTimeout(() => $('spinBtn').classList.remove('press'), 160);
 }
 
 // again=true 이면 지금 영역을 다시 뽑아요 (코인 차감)
