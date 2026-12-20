@@ -278,3 +278,4 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .fx .spark{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff5b0;box-shadow:0 0 8px 3px #ffd34d;animation:spark .7s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
 @media (prefers-reduced-motion: reduce){.slot,.slot::after,.bulbs i,.crown,.crown i{animation:none!important}}
+.crown{white-space:nowrap}
