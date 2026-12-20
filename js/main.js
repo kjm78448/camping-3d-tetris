@@ -226,34 +226,47 @@ function drawButtons() {
   $('go').classList.toggle('ready', all && !S.spinning);
 }
 
-// 진짜 슬롯머신처럼: 3칸이 함께 돌다가 1칸, 2칸, 3칸 순서로 멈춰요.
+// 진짜 슬롯머신처럼: 레버가 내려간 뒤 3칸이 함께 위아래로 굴러가다가
+// 2초 뒤 1칸, 1초 뒤 2칸, 1초 뒤 3칸이 순서대로 천천히 멈춰요.
+// (CSS 애니메이션이 아니라 JS로 움직여서, 기기의 '애니메이션 줄이기' 설정과 상관없이 보여요)
 function spinReels(r, done) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 레버가 내려간 뒤(0.35초) 다 같이 돌기 시작 → 2초 뒤 1칸, 1초 뒤 2칸, 1초 뒤 3칸 정지
-  const START = reduce ? 0 : 350;
-  const stops = reduce ? [0, 0, 0] : [START + 2000, START + 3000, START + 4000];
-  const cell = x => `<div>${esc(x)}</div>`;
-  r.vals.forEach((v, ci) => {
+  const START = 400, DECEL = 900;
+  const stops = [START + 2000, START + 3000, START + 4000]; // 칸이 완전히 멈추는 시각
+  const SPEED = 11 * RH / 1000; // 초당 11칸이 지나가는 속도
+  const t0 = performance.now();
+  const reels = r.vals.map((v, ci) => {
     const el = $('r' + ci), reel = el.parentElement;
     reel.classList.remove('blank', 'hit');
-    const loop = Array.from({ length: 8 }, () => pick(r.pools[ci]));
-    el.innerHTML = [...loop, ...loop].map(cell).join('');
-    el.style.transition = 'none'; el.style.transform = '';
-    el.style.setProperty('--loop', `${-loop.length * RH}px`);
-    el.style.animationDelay = `${-ci * 0.13}s`;
-    if (!reduce) setTimeout(() => { el.classList.add('roll'); reel.classList.add('blur'); }, START);
-    setTimeout(() => {
-      el.classList.remove('roll'); reel.classList.remove('blur');
-      const tail = [pick(r.pools[ci]), pick(r.pools[ci]), pick(r.pools[ci]), v];
-      el.innerHTML = tail.map(cell).join('');
-      el.style.transition = 'none'; el.style.transform = 'translateY(0)';
-      void el.offsetWidth;
-      el.style.transition = reduce ? 'none' : 'transform 460ms cubic-bezier(.25,.9,.35,1.3)';
-      el.style.transform = `translateY(${-(tail.length - 1) * RH}px)`;
-      setTimeout(() => { reel.classList.add('hit'); burst('spark', 20 + ci * 30, 30, 8); }, reduce ? 0 : 460);
-    }, stops[ci]);
+    const T = stops[ci] - START;
+    const n = Math.max(4, Math.round((SPEED * (T - DECEL) + SPEED * DECEL / 3) / RH)) + 1;
+    const list = Array.from({ length: n - 1 }, (_, k) => k === 0 ? el.lastElementChild?.textContent || pick(r.pools[ci]) : pick(r.pools[ci])).concat(v);
+    el.innerHTML = list.map(x => `<div>${esc(x)}</div>`).join('');
+    el.style.transition = 'none'; el.style.transform = 'translateY(0)';
+    const F = (n - 1) * RH, v0 = F / ((T - DECEL) + DECEL / 3), F1 = v0 * (T - DECEL);
+    return { el, reel, ci, T, F, F1, v0, stopped: false };
   });
-  setTimeout(done, stops[2] + (reduce ? 50 : 650));
+  const frame = now => {
+    const t = now - t0 - START;
+    let running = false;
+    for (const R of reels) {
+      if (R.stopped) continue;
+      let y, fast;
+      if (t <= 0) { y = 0; fast = false; }
+      else if (t < R.T - DECEL) { y = R.v0 * t; fast = true; }
+      else if (t < R.T) { const u = (t - (R.T - DECEL)) / DECEL; y = R.F1 + (R.F - R.F1) * (1 - (1 - u) ** 3); fast = u < .45; }
+      else if (t < R.T + 260) { const k = (t - R.T) / 260; y = R.F + Math.sin(k * Math.PI * 2) * 7 * (1 - k); fast = false; } // 멈출 때 살짝 튕김
+      else {
+        y = R.F; R.stopped = true;
+      }
+      if (!R.stopped && t >= R.T && !R.landed) { R.landed = true; R.reel.classList.add('hit'); burst('spark', 20 + R.ci * 30, 30, 8); }
+      R.el.style.transform = `translateY(${-y}px)`;
+      R.reel.classList.toggle('blur', fast);
+      if (!R.stopped) running = true;
+    }
+    if (running) requestAnimationFrame(frame);
+    else setTimeout(done, 300);
+  };
+  requestAnimationFrame(frame);
 }
 
 // 슬롯머신 테두리 전구 (둥근 지붕 + 양옆 + 바닥)
@@ -267,7 +280,7 @@ function makeBulbs() {
 }
 // 칸이 멈출 때 반짝, 다 멈추면 코인이 튀어요
 function burst(kind, x, y, n) {
-  const fx = $('slotFx'); if (!fx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fx = $('slotFx'); if (!fx) return;
   for (let k = 0; k < n; k++) {
     const e = document.createElement('i'); e.className = kind;
     const a = Math.random() * Math.PI * 2, d = kind === 'coin' ? 70 + Math.random() * 90 : 20 + Math.random() * 30;
