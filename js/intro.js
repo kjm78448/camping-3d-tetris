@@ -101,8 +101,10 @@ function person(ctx, x, y, s, o) {
   ctx.fillStyle = SKIN; ctx.fillRect(-3.5, sh - 8, 7, 8);
   // 앞쪽 팔
   const armF = run ? Math.sin(cyc) * .9 : P === 'cheer' ? 2.7 - Math.sin(t * 9 + ph) * .3 : P === 'wave' ? 2.4 + Math.sin(t * 12) * .35 : .15;
-  const [hx, hy] = limb(ctx, 9, sh + 4, armF, 30, 8, o.top, run ? -.5 : 0);
-  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
+  if (o.thumb == null) {
+    const [hx, hy] = limb(ctx, 9, sh + 4, armF, 30, 8, o.top, run ? -.5 : 0);
+    ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill();
+  }
   // 머리
   const hyc = sh - 20;
   if (k === 'mom') { ctx.fillStyle = HAIR; ctx.beginPath(); ctx.ellipse(10, hyc + 4, 7, 13, -.35 + Math.sin(cyc) * .15, 0, 7); ctx.fill(); }
@@ -115,7 +117,7 @@ function person(ctx, x, y, s, o) {
   ctx.fill();
   if (k === 'mom' || k === 'girl') { ctx.fillStyle = k === 'mom' ? '#F2C14E' : '#FF7AA8'; ctx.beginPath(); ctx.arc(9, hyc - 13, 3.2, 0, 7); ctx.fill(); }
   if (k === 'dad') { ctx.fillStyle = o.cap; ctx.beginPath(); ctx.ellipse(0, hyc - 6, 15.5, 11, 0, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.roundRect(-22, hyc - 8, 18, 4.5, 2); ctx.fill();
-    ctx.fillStyle = HAIR; ctx.beginPath(); ctx.ellipse(0, hyc + 9, 8, 3.5, 0, 0, Math.PI); ctx.fill(); }
+  }
   // 얼굴
   const happy = P !== 'stand';
   ctx.fillStyle = '#2B2B2B';
@@ -123,8 +125,30 @@ function person(ctx, x, y, s, o) {
   else { for (const ex of [-5, 5]) { ctx.beginPath(); ctx.ellipse(ex, hyc, 1.8, 2.4, 0, 0, 7); ctx.fill(); } ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4.4, hyc - .8, .7, 0, 7); ctx.arc(5.6, hyc - .8, .7, 0, 7); ctx.fill(); }
   ctx.strokeStyle = HAIR; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, hyc - 6); ctx.lineTo(-3, hyc - 7); ctx.moveTo(3, hyc - 7); ctx.lineTo(8, hyc - 6); ctx.stroke();
   ctx.fillStyle = 'rgba(255,120,120,.35)'; ctx.beginPath(); ctx.ellipse(-9, hyc + 5, 3.5, 2, 0, 0, 7); ctx.ellipse(9, hyc + 5, 3.5, 2, 0, 0, 7); ctx.fill();
-  if (happy) { ctx.fillStyle = '#9E3B2B'; ctx.beginPath(); ctx.arc(0, hyc + 6, 5, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-3.5, hyc + 6, 7, 1.6); }
-  else { ctx.strokeStyle = '#9E3B2B'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, hyc + 4, 4, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
+  if (happy) {
+    // 활짝 웃는 입: 위는 살짝 휜 선, 아래는 둥근 U자. 윗니와 혀를 입 안에만 그려요.
+    const my = hyc + 6.5;
+    const mouth = () => { ctx.beginPath(); ctx.moveTo(-5.5, my); ctx.quadraticCurveTo(0, my + 1, 5.5, my); ctx.bezierCurveTo(5, my + 7, -5, my + 7, -5.5, my); ctx.closePath(); };
+    ctx.fillStyle = '#7A2A22'; mouth(); ctx.fill();
+    ctx.save(); mouth(); ctx.clip();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-6, my - 1, 12, 2.4);
+    ctx.fillStyle = '#E0707A'; ctx.beginPath(); ctx.ellipse(0, my + 5.2, 3.6, 2.2, 0, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#6A241D'; ctx.lineWidth = .9; mouth(); ctx.stroke();
+  } else { ctx.strokeStyle = '#9E3B2B'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, hyc + 4, 4, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
+  // 엄지척: 어깨-팔꿈치-손이 이어진 팔 (o.thumb: 0 내림 → 1 올림)
+  if (o.thumb != null) {
+    const k2 = Math.max(0, Math.min(1, o.thumb));
+    const ex = 25, ey = sh + 16, hx = 30 + k2 * 2, hy = sh + 8 - k2 * 36;
+    ctx.strokeStyle = o.top; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(10, sh + 4); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy + 6); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(hx - 4.5, hy + 3, 9, 2); // 소매 끝
+    ctx.fillStyle = SKIN; ctx.beginPath(); ctx.roundRect(hx - 6.5, hy - 6, 13, 11, 4); ctx.fill(); // 주먹
+    ctx.beginPath(); ctx.roundRect(hx - 6.5, hy - 15, 5.2, 12, 2.6); ctx.fill(); // 엄지
+    ctx.strokeStyle = SKIN_D; ctx.lineWidth = .9;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(hx - 1, hy - 2.6 + i * 3); ctx.lineTo(hx + 6, hy - 2.6 + i * 3); ctx.stroke(); }
+    ctx.fillStyle = '#F9E1CB'; ctx.beginPath(); ctx.roundRect(hx - 5.6, hy - 14, 3.4, 3.4, 1.6); ctx.fill(); // 손톱
+  }
   ctx.restore();
 }
 
@@ -345,7 +369,9 @@ export function playIntro(cv, o = {}) {
     ctx.fillStyle = '#3A2F2C'; ctx.fillRect(wl, wt, wr - wl, wb - wt);
     ctx.fillStyle = '#4E403B'; rrect(ctx, W * .5 - 70 * u, wt + 10 * u, 140 * u, wb - wt, 30 * u); ctx.fill(); // 시트
     const bob = Math.sin(k * 14) * 1.5 * u;
-    person(ctx, W * .52, H * .47 + 86 * 3.3 * u + bob, 3.3 * u, { kind: 'dad', top: '#2E7D5B', bottom: '#40342C', cap: FIRE, pose: 'drive', t });
+    const tk = seg(t, CU + .5, CU + .85), ps = 3.3 * u * (1 + jig(t, CU + .85, .03, 26, 6) * 0);
+    const bx = W * .52, by = H * .47 + 86 * 3.3 * u + bob;
+    person(ctx, bx, by, ps, { kind: 'dad', top: '#2E7D5B', bottom: '#40342C', cap: FIRE, pose: 'drive', t, thumb: back(tk) });
     ctx.strokeStyle = '#1D1D1D'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.moveTo(W * .37, H * .47); ctx.lineTo(W * .66, wb); ctx.stroke(); // 안전벨트
     ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 12 * u; ctx.beginPath(); ctx.ellipse(W * .22, wb - 4 * u, 52 * u, 22 * u, -.3, Math.PI, Math.PI * 2); ctx.stroke(); // 핸들
     ctx.restore();
@@ -359,20 +385,12 @@ export function playIntro(cv, o = {}) {
     ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, wb + 22 * u, W, 3 * u);
     ctx.fillStyle = '#5A2A26'; rrect(ctx, W * .62, wb + 50 * u, 60 * u, 10 * u, 5 * u); ctx.fill();
     ctx.fillStyle = '#1E1E1E'; rrect(ctx, wl - 8 * u, wt + 10 * u, 44 * u, 30 * u, 8 * u); ctx.fill(); // 사이드미러
-    // 엄지척 (창밖으로 쑥)
-    const tk = seg(t, CU + .55, CU + .85);
+    // 엄지 옆 반짝이는 별
     if (tk > 0) {
-      const sc = back(tk) * u * (1 + jig(t, CU + .85, .08, 26, 6)), hx = W * .8, hy = wb - 20 * u;
-      ctx.save(); ctx.translate(hx, hy); ctx.scale(sc, sc); ctx.rotate(-.12);
-      ctx.fillStyle = '#2E7D5B'; rrect(ctx, -18, 30, 36, 70, 12); ctx.fill(); // 소매
-      ctx.fillStyle = SKIN; rrect(ctx, -24, -14, 48, 48, 16); ctx.fill();
-      ctx.strokeStyle = SKIN_D; ctx.lineWidth = 2.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-6, -2 + i * 11); ctx.lineTo(22, -2 + i * 11); ctx.stroke(); }
-      ctx.fillStyle = SKIN; rrect(ctx, -22, -58, 20, 52, 10); ctx.fill(); // 엄지
-      ctx.fillStyle = '#F9E1CB'; rrect(ctx, -19, -55, 13, 12, 6); ctx.fill();
-      ctx.restore();
+      const hx = bx + (32) * ps, hy = by + (-66 + 8 - 36 - 10) * ps;
       const sa = 1 - seg(t, CU + 1.3, CU + 1.8);
       ctx.save(); ctx.globalAlpha = sa; ctx.fillStyle = '#FFD34D';
-      for (let i = 0; i < 5; i++) { const a = -2.6 + i * .5, r = (70 + tk * 20) * u; star(ctx, hx + Math.cos(a) * r, hy - 30 * u + Math.sin(a) * r, (6 + (i % 2) * 4) * u * back(tk)); }
+      for (let i = 0; i < 5; i++) { const a = -2.6 + i * .5, r = (44 + tk * 16) * u; star(ctx, hx + Math.cos(a) * r, hy + Math.sin(a) * r, (6 + (i % 2) * 4) * u * back(tk)); }
       ctx.restore();
     }
   }

@@ -1,6 +1,6 @@
 // 캠핑 3D 테트리스 - 게임 진행
 import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220g';
-import { playIntro } from './intro.js?v=1220g';
+import { playIntro } from './intro.js?v=1220i';
 import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220g';
 import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220h';
 
