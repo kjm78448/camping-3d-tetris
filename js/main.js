@@ -158,6 +158,12 @@ function rowSpec(r) {
   return { title: `${x.brand} ${x.product}`, sub: `${r.label} · ${x.option}`, spec: `${x.d.join('×')}cm · ${x.kg}kg${r.n > 1 ? ` × ${r.n}개` : ''}` };
 }
 
+// 가로 줄에서 선택된 칸을 가운데로 (세로 스크롤은 건드리지 않아요)
+function centerX(box, sel) {
+  const el = box.querySelector(sel); if (!el) return;
+  box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+}
+
 function drawLevels() {
   const p = S.prog;
   $('levels').innerHTML = Array.from({ length: MAX_LEVEL }, (_, i) => {
@@ -165,13 +171,14 @@ function drawLevels() {
     const cls = [S.level === l ? 'sel' : '', done ? 'clear' : '', open ? '' : 'lock'].join(' ');
     return `<button data-l="${l}" class="${cls}" aria-pressed="${S.level === l}"${open ? '' : ' aria-disabled="true"'}>${done ? '✓ ' : open ? '' : '🔒 '}${l}단계</button>`;
   }).join('');
-  const sel = $('levels').querySelector('.sel'); sel?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  centerX($('levels'), '.sel');
   const cfg = levelCfg(S.level), s = S.setup;
   $('lvinfo').textContent = `${S.level}단계 · ⏱ ${fmtT(cfg.time + (s?.bonusTime || 0))} · 장비 ${cfg.categories.length}종${cfg.optional ? ` + 선택 ${cfg.optional}` : ''} · 채움 ${Math.round(cfg.fill * 100)}%`;
 }
 
 function drawChips() {
   $('chips').innerHTML = S.setup.rows.map((r, i) => `<button data-r="${i}" class="${r.done ? 'done' : ''}${i === S.cur ? ' cur' : ''}${r.optional ? ' opt' : ''}">${esc(r.kind === 'car' ? '차량' : r.optional ? '선택' + (i - S.setup.rows.findIndex(x => x.optional) + 1) : r.label)}</button>`).join('');
+  centerX($('chips'), '.cur');
 }
 
 function drawMachine() {

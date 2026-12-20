@@ -24,8 +24,8 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .tm{font-size:clamp(34px,10vw,54px)}
 @keyframes glow{50%{filter:drop-shadow(0 3px 0 #7a2a05) drop-shadow(0 0 26px rgba(255,200,60,.9))}}
 .tag{margin:8px auto 0;font-size:15px;color:#fff;background:rgba(15,36,51,.55);display:inline-block;padding:4px 14px;border-radius:999px}
-.levels{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x proximity}
-.levels button{flex:none;min-width:64px;background:#2c5440;color:#fff;font-weight:700;font-size:14px;border:2px solid transparent;border-radius:999px;scroll-snap-align:center}
+.levels{position:relative;display:flex;gap:6px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.levels button{flex:none;min-width:0;min-height:30px;padding:3px 12px;line-height:1.2;background:#2c5440;color:#fff;font-weight:700;font-size:14px;border:2px solid transparent;border-radius:999px;scroll-snap-align:center}
 .levels button.sel{background:var(--gold);color:#3a2a05;border-color:#fff3c4}
 .lvinfo{font-size:13px;opacity:.9;margin:2px 0 10px;text-align:center}
 .lvinfo b{color:var(--gold)}
@@ -79,11 +79,14 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .slot.kick{animation:kick .5s .25s}
 @keyframes kick{20%{transform:translateY(3px) rotate(.4deg)}45%{transform:translateY(-1px) rotate(-.3deg)}70%{transform:translateY(1px)}}
 
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 6px}
-.chips button{background:#2c5440;color:#d7e6dc;font-size:14px;font-weight:700;padding:0 14px;border-radius:999px;border:2px solid #4f8a68;min-height:40px}
+.chips{position:relative;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:12px -12px 4px;padding:4px 12px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
+.chips::-webkit-scrollbar,.levels::-webkit-scrollbar{display:none}
+.chips button{flex:none;white-space:nowrap;scroll-snap-align:center;background:#2c5440;color:#d7e6dc;font-size:14px;font-weight:700;padding:3px 12px;line-height:1.2;border-radius:999px;border:2px solid #4f8a68;min-height:30px}
 .chips button.opt{border-style:dashed}
 .chips button.done{background:var(--gold);color:#3a2a05;border-color:#fff3c4}
-.chips button.cur{outline:3px solid #ff4b4f;outline-offset:2px}
+.chips button.cur{background:linear-gradient(#ff5a5f,#d4141d);color:#fff;border-color:#fff3c4;box-shadow:0 0 0 2px #ff4b4f,0 0 12px rgba(255,80,80,.8)}
+.chips button.done.cur{background:linear-gradient(#ff5a5f,#d4141d);color:#fff}
+.chips button.done::before{content:'✓ '}
 
 .lh{font-size:24px;color:#fff;margin:18px 0 8px}
 .picked{display:flex;flex-direction:column;gap:8px}
