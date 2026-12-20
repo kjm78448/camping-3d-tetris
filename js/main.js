@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220u';
-import { playIntro } from './intro.js?v=1220u';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220u';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220u';
-import { wellsFor, wellsVolOf } from './pack.js?v=1220u';
-import { initMyCamp } from './mycamp.js?v=1220u';
-import { initStory } from './story.js?v=1220u';
-import { initTrend } from './trend.js?v=1220u';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220v';
+import { playIntro } from './intro.js?v=1220v';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220v';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220v';
+import { wellsFor, wellsVolOf } from './pack.js?v=1220v';
+import { initMyCamp } from './mycamp.js?v=1220v';
+import { initStory } from './story.js?v=1220v';
+import { initTrend } from './trend.js?v=1220v';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -621,7 +621,7 @@ function result(win) {
     <p>아직 짐을 다 싣지 못했어요. 무거운 짐을 아래에, 긴 짐을 벽 쪽에 먼저 놓아 보세요.</p>
     <ul class="res"><li><span>위로 코인</span><b>+${coins}</b></li></ul>
     <div class="btns"><button id="retry" class="big">같은 세팅 다시</button><button id="again">새로 뽑기</button></div>`;
-  $('modal').hidden = false;
+  openModal();
 }
 
 function tick(dt) {
@@ -742,9 +742,9 @@ function bind() {
   })[b.dataset.a]());
   bindStick();
   $('modal').onclick = e => {
-    if (e.target.id === 'retry') { $('modal').hidden = true; enterGame(true); }
+    if (e.target.id === 'retry') { hideModal(); enterGame(true); }
     if (e.target.id === 'again' || e.target.id === 'next') {
-      $('modal').hidden = true;
+      hideModal();
       if (e.target.id === 'next') S.level = Math.min(MAX_LEVEL, S.setup.level + 1);
       showScreen('setup'); resetSetup();
     }
@@ -757,9 +757,9 @@ function bind() {
       b.disabled = true; b.textContent = '탈퇴하는 중…';
       S.be.deleteAccount().then(() => location.reload()).catch(err => { b.disabled = false; b.textContent = '탈퇴하지 못했어요: ' + (err.code || err.message); });
     }
-    if (e.target.id === 'close') $('modal').hidden = true;
+    if (e.target.closest('#close') || e.target.id === 'close2') closeModal();
     if (e.target.id === 'certClose') {
-      $('modal').hidden = true;
+      hideModal();
       showScreen('setup'); resetSetup();
     }
   };
@@ -780,7 +780,8 @@ function bind() {
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
 const TABS = ['setup', 'my', 'story', 'trend'];
 let myCamp = null, story = null, trend = null;
-function showScreen(id) {
+function showScreen(id, fromNav) {
+  if (!fromNav) navTo(id);
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === id));
   const tab = TABS.includes(id);
   if (id === 'my') myCamp?.show();
@@ -789,6 +790,53 @@ function showScreen(id) {
   $('tabbar').hidden = !tab; document.body.classList.toggle('hasTabs', tab);
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   window.scrollTo(0, 0);
+}
+
+/* ---------- 폰 뒤로 가기: 열린 창 닫기 → 이전 화면 ---------- */
+// 슬롯 화면(setup)이 맨 바닥이에요. 다른 탭·게임 화면·창을 열 때마다 기록을 하나씩 쌓고,
+// 뒤로 가기(popstate)를 누르면 하나씩 되돌려요. 이미 버튼으로 닫힌 기록(dead)은 조용히 건너뛰어요.
+const NAV = [];
+let backArmed = 0;
+const liveTop = () => { for (let i = NAV.length - 1; i >= 0; i--) if (!NAV[i].dead) return NAV[i]; return null; };
+const liveScreen = () => { for (let i = NAV.length - 1; i >= 0; i--) if (!NAV[i].dead && NAV[i].t === 'screen') return NAV[i].id; return 'setup'; };
+function pushNav(e) { NAV.push(e); try { history.pushState({ cf: NAV.length }, ''); } catch { } }
+function openModal() {
+  const top = NAV[NAV.length - 1];
+  if (!(top && top.t === 'modal' && !top.dead)) pushNav({ t: 'modal' });
+  $('modal').hidden = false;
+}
+function hideModal() {
+  $('modal').hidden = true;
+  const top = NAV[NAV.length - 1]; if (top && top.t === 'modal') top.dead = true;
+}
+function closeModal() {
+  const top = NAV[NAV.length - 1];
+  if (top && top.t === 'modal' && !top.dead) { history.back(); return; }
+  hideModal();
+}
+function navTo(id) { // showScreen 에서 불러요
+  if (id === 'setup') { NAV.forEach(e => e.dead = true); return; }
+  if (liveScreen() !== id || liveTop()?.t === 'modal') pushNav({ t: 'screen', id });
+}
+function initNav() {
+  try { history.replaceState({ cf: 0 }, ''); history.pushState({ cf: 'guard' }, ''); } catch { return; }
+  addEventListener('popstate', () => {
+    const e = NAV.pop();
+    if (!e) { // 맨 처음 화면: 바로 닫히지 않게 한 번 막아요
+      if (Date.now() - backArmed < 2500) { history.back(); return; }
+      backArmed = Date.now(); history.pushState({ cf: 'guard' }, ''); toast('한 번 더 누르면 나가요'); return;
+    }
+    if (!e.dead && e.t === 'screen' && e.id === 'game' && S.running) {
+      if (Date.now() - backArmed > 2500) { backArmed = Date.now(); NAV.push(e); history.pushState({ cf: NAV.length }, ''); toast('게임 중이에요. 한 번 더 누르면 나가요'); return; }
+      S.running = false; S.over = true;
+    }
+    if (!e.dead && e.t === 'modal') { $('modal').hidden = true; if (!NAV.length || !NAV[NAV.length - 1].dead) return; }
+    if (NAV.length && NAV[NAV.length - 1].dead) { history.back(); return; } // 닫힌 기록 건너뛰기
+    $('modal').hidden = true;
+    const id = liveScreen();
+    if (id === 'setup' && document.querySelector('#game.on')) resetSetup();
+    showScreen(id, true);
+  });
 }
 
 /* ---------- 로그인한 사람 / 수료증 ---------- */
@@ -815,10 +863,11 @@ function showCert() {
     </div>
     <div class="btns"><button id="certClose" class="big">확인</button></div>`;
   $('modalCard').querySelector('.certName b').textContent = p.nick;
-  $('modal').hidden = false;
+  openModal();
 }
 function showNotice() {
   $('modalCard').innerHTML = `
+    <button class="mX" id="close" aria-label="닫기">✕</button>
     <h2>공지</h2>
     <ul class="notice">
       <li><b>단계 도전</b>1단계부터 차례로 열려요. 10단계를 모두 완료하면 수료증을 드려요.</li>
@@ -828,8 +877,8 @@ function showNotice() {
       <li><b>아이템 상점</b>경량 장비, 루프박스, 시트 추가 폴딩, 시간 추가를 코인으로 살 수 있어요.</li>
       <li><b>참고</b>차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치예요.</li>
     </ul>
-    <div class="btns"><button id="close" class="big">확인</button></div>`;
-  $('modal').hidden = false;
+    <div class="btns"><button id="close2" class="big">확인</button></div>`;
+  openModal();
 }
 function showMe() {
   const p = S.prog; if (!p) return;
@@ -838,14 +887,15 @@ function showMe() {
     return `<li class="${done ? 'ok' : ''}"><span>${l}단계</span><b>${done ? `✓ ${(p.best[l] || 0).toLocaleString()}점` : unlocked(p, l) ? '도전 중' : '🔒'}</b></li>`;
   }).join('');
   $('modalCard').innerHTML = `
+    <button class="mX" id="close" aria-label="닫기">✕</button>
     <h2>내 정보</h2>
     <p class="meNick"><b></b> 님</p>
     <div class="meStats"><div><small>완료</small><b>${p.cleared.length} / ${MAX_LEVEL}</b></div><div><small>코인</small><b>${S.coins.toLocaleString()}</b></div></div>
     <ul class="res meLv">${rows}</ul>
-    <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind !== 'cloud' ? '<button id="logout">로그아웃</button>' : ''}</div>
+    <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close2" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind !== 'cloud' ? '<button id="logout">로그아웃</button>' : ''}</div>
     ${S.be?.kind === 'firebase' ? `<div class="meAcct"><label class="acChk"><input type="checkbox" id="meAuto" ${S.be.auto() ? 'checked' : ''}> 이 기기에서 자동 로그인</label><button id="quit" class="acLink">회원 탈퇴</button></div>` : ''}`;
   $('modalCard').querySelector('.meNick b').textContent = p.nick;
-  $('modal').hidden = false;
+  openModal();
 }
 function signedIn(p, be) {
   S.prog = p; S.be = be;
@@ -878,6 +928,7 @@ async function intro() {
 }
 
 makeBulbs();
+initNav();
 bind();
 intro();
 startAccount({ el: $('account'), onIn: signedIn, toast });

@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv } from './suv.js?v=1220u';
+import { buildSuv } from './suv.js?v=1220v';
 
 const FOLD = 1.46, FOLD_MS = 1600, GATE_MS = 1100;
 
