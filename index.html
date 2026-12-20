@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>3D Camp Fit</title>
+<meta name="claude:search" content="캠핑 장비를 SUV 트렁크에 제한시간 안에 싣는 3D 퍼즐 게임입니다. 1~10단계 레벨을 고르고 빨간 슬롯머신으로 차량과 텐트·의자·쿨러 같은 장비를 하나씩 뽑고, 조이스틱으로 짐을 트렁크에 쌓은 뒤 문을 닫고 출발합니다. 짐 싣기 테트리스, 트렁크 패킹 시뮬레이터.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css?v=1220z">
+</head>
+<body>
+
+<!-- 0. 인트로: 모션그래픽 (media/intro.mp4 가 있으면 영상) -->
+<div id="intro" class="intro">
+  <canvas id="introCv"></canvas>
+  <video id="introV" muted playsinline preload="auto" hidden></video>
+  <div class="introBtns"><button id="introSound" hidden>소리 켜기</button><button id="introSkip">건너뛰기</button></div>
+</div>
+
+<!-- 1. 첫 페이지: 배경 이미지 + 로그인 -->
+<section id="account" class="account">
+  <div class="acHero">
+    <img class="logo" src="brand/symbol.svg" alt="" width="64" height="64">
+    <h1 class="title cfMark"><i class="cf3d">3D</i><span class="cfR"><span class="cf1">CAMP FIT</span><span class="cf2">PACK · FIT · GO</span></span></h1>
+    <p class="tag">차에 캠핑 장비를 꽉 채워 싣고 출발!</p>
+  </div>
+  <div class="acCard"><div class="acBody"></div></div>
+</section>
+
+<!-- 2. 세팅: 슬롯머신 -->
+<section id="setup" class="screen">
+  <header class="topbar">
+    <div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span class="cfMini"><b class="b3d">3D</b>CAMP FIT</span></div>
+    <nav class="menu"><button id="noticeBtn">공지</button><button id="meBtn">내 정보</button></nav>
+  </header>
+  <nav class="levels" id="levels" aria-label="단계"></nav>
+  <p class="lvinfo"><span id="lvinfo"></span> · 🪙 <b id="coinN">0</b></p>
+
+  <div class="stage">
+    <div class="side">
+      <div class="type"><small>선택할 유형</small><b id="typeName">차량</b></div>
+      <div class="pic" id="picBox"><span>?</span></div>
+    </div>
+    <div class="slot" id="slot">
+      <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+      <div class="crown"><i>★</i><span>3D CAMP FIT</span><i>★</i></div>
+      <div class="fx" id="slotFx" aria-hidden="true"></div>
+      <div class="win">
+        <div class="reel"><div class="strip" id="r0"></div></div>
+        <div class="reel"><div class="strip" id="r1"></div></div>
+        <div class="reel"><div class="strip" id="r2"></div></div>
+      </div>
+      <div class="deck">
+        <span class="baseL" id="rowNo">1 / 6</span>
+        <button id="spinBtn" class="spin" aria-label="선택"><span>선택</span></button>
+        <button id="againBtn" class="again" disabled aria-label="다시 뽑기"><span>다시</span><small>−20</small></button>
+      </div>
+      <button class="lever" id="lever" aria-label="레버 당기기"><i></i><b></b></button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <h2 class="lh">선택된 차량과 장비</h2>
+  <div class="picked" id="picked"></div>
+
+  <details class="shopbox"><summary>아이템 상점</summary><div class="shop" id="shop"></div></details>
+  <p class="note">차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치입니다.</p>
+  <div class="startbar"><button id="go" class="big" disabled>게임을 시작하겠습니다</button></div>
+</section>
+
+<!-- My캠핑 / 스토리 / 트랜드 (준비 중) -->
+<section id="my" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>My캠핑</span></div></header>
+  <nav class="mySeg"><button data-t="car" class="on">🚙 내 차량</button><button data-t="store">📦 나의 창고</button><button data-t="sim">🧳 연습하기</button></nav>
+
+  <div id="my_store" hidden>
+    <div class="meStats my3" id="myStats"></div>
+    <div class="room" id="room"></div>
+    <div id="shelfPick" class="shelfPick" hidden></div>
+    <h3 class="myCat">장비 담기</h3>
+    <div class="myBox">
+      <div class="catChips" id="addCats"></div>
+      <form id="customForm" class="acForm">
+        <label>장비 이름<input name="name" maxlength="20" required placeholder="예: 우리집 접이식 박스"></label>
+        <div class="dims3"><label>가로 cm<input name="w" type="number" inputmode="decimal" min="1" max="300" required></label><label>세로 cm<input name="dd" type="number" inputmode="decimal" min="1" max="300" required></label><label>높이 cm<input name="h" type="number" inputmode="decimal" min="1" max="300" required></label></div>
+        <label>무게 kg<input name="kg" type="number" inputmode="decimal" min="0" max="200" step="0.1"></label>
+        <button class="big" type="submit">직접 입력한 장비 담기</button>
+      </form>
+      <p class="addHint">목록에 있는 장비라면 아래에서 바로 고르세요.</p>
+      <div id="addList" class="addList"></div>
+    </div>
+  </div>
+
+  <div id="my_car">
+    <p class="myNow" id="myCarNow"></p>
+    <button id="carPickBtn" class="carPick"><span>🚙 나의 차량 선택하기</span><b id="carPickName"></b><i>▾</i></button>
+    <div id="carList" class="carList" hidden></div>
+    <div class="cvWrap">
+      <div id="carView" class="myView cvView"></div>
+      <div class="cvBar" id="cvBar">
+        <button data-cv="gate">트렁크 열기</button>
+        <button data-cv="f2">2열 접기</button>
+        <button data-cv="f3">3열 접기</button>
+        <button data-cv="rot" class="on">회전</button>
+        <button data-cv="spec">제원 보기</button>
+      </div>
+    </div>
+    <div id="carSpec" class="carSpec" hidden></div>
+    <div class="myBox">
+      <div class="carRow"><span>색상</span><div class="carColors" id="carColors"></div></div>
+      <p class="foldInfo" id="carFoldInfo"></p>
+    </div>
+    <button id="carSave" class="big carSave">이 차를 내 차로 등록</button>
+  </div>
+
+  <div id="my_sim" hidden>
+    <div id="myView" class="myView simView"></div>
+    <div class="myBox simSel">
+      <label>차량 <select id="simCar"></select></label>
+      <div class="carRow"><span>시트</span><div class="foldBtns" id="simFoldBtns"></div></div>
+      <p class="foldInfo" id="simFoldInfo"></p>
+    </div>
+    <h3 class="myCat">가져갈 캠핑장비 <small id="tripN"></small></h3>
+    <div id="tripList" class="tripList"></div>
+    <div id="simOut"></div>
+    <h3 class="myCat">나의 창고에서 고르기</h3>
+    <div id="tripStore"></div>
+    <details class="tripMore" id="tripMore"><summary>＋ 창고에 없는 장비 추가하기</summary>
+      <div class="catChips" id="tripCats"></div>
+      <div id="tripAddList" class="addList"></div>
+    </details>
+  </div>
+</section>
+<section id="story" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>스토리</span></div></header>
+  <nav class="mySeg"><button data-k="gear" class="on">🛒 장비 리뷰</button><button data-k="site">⛺ 캠핑장 리뷰</button><button data-k="diary">📔 캠핑 일기</button></nav>
+  <button id="stWrite" class="big stWrite">＋ 장비 리뷰 쓰기</button>
+  <div id="stFormBox" class="myBox" hidden></div>
+  <div id="stList" class="stList"></div>
+  <p class="note">스토리는 내 계정에만 저장되는 나만의 기록이에요.</p>
+</section>
+<section id="trend" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div><span class="trUpd" id="trUpdated"></span></header>
+  <nav class="chips trCats" id="trCats"></nav>
+  <div class="myBox trPref">
+    <h3>🎯 나에게 맞는 추천</h3>
+    <div class="trRow"><span>인원</span><div class="trPills" id="trPrefPpl"></div></div>
+    <div class="trRow"><span>예산</span><div class="trPills" id="trPrefBudget"></div></div>
+    <div class="trRow"><span>중요</span><div class="trPills" id="trPrefFocus"></div></div>
+    <div class="trPick" id="trPick"></div>
+  </div>
+  <h3 class="trH">🔥 인기 순위</h3>
+  <div class="trAxis" id="trAxis"></div>
+  <div class="trList" id="trList"></div>
+  <p class="note">순위·가격·리뷰 요약은 2026년 12월 기준 참고용 추정치예요. 실제 가격은 구매처에서 확인해 주세요.</p>
+</section>
+
+<!-- 아래 메뉴 -->
+<nav class="tabbar" id="tabbar" hidden aria-label="메뉴">
+  <button data-tab="setup" class="on"><i>🎮</i><span>게임</span></button>
+  <button data-tab="my"><i>🚙</i><span>My캠핑</span></button>
+  <button data-tab="story"><i>📖</i><span>스토리</span></button>
+  <button data-tab="trend"><i>🔥</i><span>트랜드</span></button>
+</nav>
+
+<!-- 3. 게임 -->
+<section id="game" class="screen">
+  <div id="view">
+    <div class="hud">
+      <div class="carchip" id="carchip"></div>
+      <div class="timer" id="timer">0:00</div>
+      <button id="done" class="donebtn">완료</button>
+    </div>
+    <div class="views">
+      <button data-v="rear">뒤</button><button data-v="top">위</button><button data-v="side">옆</button>
+    </div>
+    <div id="warn" class="warn" hidden></div>
+    <div id="startCover" class="cover">
+      <div>
+        <p id="startInfo"></p>
+        <button id="start" class="big">시작</button>
+      </div>
+    </div>
+  </div>
+  <div id="ctrl" class="ctrl off">
+    <div class="stick" id="stick" aria-label="조이스틱: 앞뒤좌우"><div class="knob" id="knob"></div></div>
+    <div class="ud">
+      <button data-a="up" aria-label="위로">▲<small>위</small></button>
+      <button data-a="down" aria-label="아래로">▼<small>아래</small></button>
+    </div>
+    <div class="acts">
+      <button data-a="yaw">돌리기</button>
+      <button data-a="stand">세우기</button>
+      <button data-a="drop" class="pri">내려놓기</button>
+      <button data-a="out">트렁크에서 빼기</button>
+      <button data-a="roof" id="roofBtn" hidden>루프박스로</button>
+    </div>
+  </div>
+  <div class="pilehead">
+    <span id="activeName">짐을 눌러 트렁크 앞으로 가져오세요</span>
+    <span id="loadStat"></span>
+  </div>
+  <div id="pile" class="pile"></div>
+</section>
+
+<div id="toast" class="toast"></div>
+<div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
+
+<script type="module" src="js/main.js?v=1220z"></script>
+</body>
+</html>
