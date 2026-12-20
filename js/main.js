@@ -1,8 +1,8 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js';
-import { playIntro } from './intro.js';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220g';
+import { playIntro } from './intro.js?v=1220g';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220g';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220g';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -97,6 +97,19 @@ function itemsVolume(setup) {
   return expandRows(setup.rows).reduce((s, r) => { const it = makeItem(r, 0); return s + it.base[0] * it.base[1] * it.base[2]; }, 0);
 }
 const sorted = a => a.slice().sort((x, y) => y - x);
+// 뒷바퀴 하우스: 트렁크 양쪽 벽 아래로 바퀴 덮개가 튀어나와 있어요 (칸 단위 상자)
+// z=0 이 좌석 쪽, z=D 가 트렁크 문 쪽이에요.
+export function wellsFor(W, D, H) {
+  const ww = W >= 10 ? 2 : 1, wh = Math.min(3, H - 3);
+  const z1 = D - 2, wl = Math.min(8, D - 4), z0 = Math.max(0, z1 - wl);
+  if (wl < 2 || wh < 1) return [];
+  return [
+    { x: 0, y: 0, z: z0, sx: ww, sy: wh, sz: z1 - z0 },
+    { x: W - ww, y: 0, z: z0, sx: ww, sy: wh, sz: z1 - z0 },
+  ];
+}
+const wellsVol = (W, D, H) => wellsFor(W, D, H).reduce((a, b) => a + b.sx * b.sy * b.sz, 0);
+
 function fits(srcD, car, fi) {
   const b = sorted([cells(srcD[0]), cells(srcD[1]), cells(srcD[2])]), sp = sorted(carDims(car, fi));
   return b[0] <= sp[0] && b[1] <= sp[1] && b[2] <= sp[2];
@@ -110,7 +123,7 @@ function chooseCar(setup, avoid) {
   CARS.forEach(car => car.folds.forEach((f, fi) => {
     if (!srcs.every(s => fits(s.d, car, fi))) return;
     const [W, D, H] = carDims(car, fi);
-    cands.push({ car, fi, r: V / (W * D * H) });
+    cands.push({ car, fi, r: V / (W * D * H - wellsVol(W, D, H)) });
   }));
   cands.sort((a, b) => Math.abs(a.r - cfg.fill) - Math.abs(b.r - cfg.fill));
   let top = cands.slice(0, 5);
@@ -392,7 +405,8 @@ function enterGame(sameSetup) {
   }
   const w = S.world;
   [W, D, H] = carDims(s.car, s.fi);
-  w.resetCar(); w.buildCar(s.car, [W, D, H]);
+  S.wells = wellsFor(W, D, H);
+  w.resetCar(); w.buildCar(s.car, [W, D, H], S.wells);
   if (s.roof) w.addRoofBox(ROOFBOX);
   w.resize();
   S.items = expandRows(s.rows).map((r, i) => makeItem(r, i));
@@ -409,7 +423,7 @@ function enterGame(sameSetup) {
   S.collapses = 0;
   $('carchip').innerHTML = `<b>${esc(s.car.maker)} ${esc(s.car.model)}</b><span>${esc(s.car.folds[s.fi].label)} · ${s.car.folds[s.fi].dims.join('×')}cm</span>`;
   $('roofBtn').hidden = !s.roof;
-  $('startInfo').innerHTML = `장비 <b>${S.items.length}개</b>를 <b>${fmt(S.time)}</b> 안에 싣고<br>완료를 눌러 트렁크를 닫으세요.`;
+  $('startInfo').innerHTML = `장비 <b>${S.items.length}개</b>를 <b>${fmt(S.time)}</b> 안에 싣고<br>완료를 눌러 트렁크를 닫으세요.${S.wells.length ? '<br><small>양옆의 회색 턱은 뒷바퀴 자리예요. 짐을 그 위에 올리거나 피해서 실으세요.</small>' : ''}`;
   $('startCover').hidden = false;
   $('ctrl').classList.add('off');
   drawTimer(); drawPile(); status();
@@ -457,6 +471,7 @@ function overlap(a, b) {
 function boxOf(it, o = {}) { const [sx, sy, sz] = sizeOf(it, o.yaw ?? it.yaw, o.stand ?? it.stand); return { x: o.x ?? it.x, y: o.y ?? it.y, z: o.z ?? it.z, sx, sy, sz }; }
 function hit(b, self) {
   if (b.x < 0 || b.x + b.sx > W || b.y < 0 || b.z < 0 || b.z + b.sz > D + OUT || b.y + b.sy > H + LIFT) return true;
+  for (const w of S.wells || []) if (overlap(b, w)) return true;
   for (const o of S.items) {
     if (o === self || !(o.container === 'trunk' || o === S.active)) continue;
     if (overlap(b, boxOf(o))) return true;
@@ -585,7 +600,7 @@ function result(win) {
   const s = S.setup;
   const optN = S.items.filter(i => !i.required && i.container).length;
   const vol = S.items.filter(i => i.container === 'trunk').reduce((a, i) => a + i.base[0] * i.base[1] * i.base[2], 0);
-  const fill = Math.round(vol / (W * D * H) * 100);
+  const fill = Math.round(vol / (W * D * H - wellsVol(W, D, H)) * 100);
   const mult = 1 + (s.level - 1) * .15;
   const left = Math.max(0, Math.ceil(S.time));
   const score = win ? Math.round((1000 + left * 10 + optN * 150 + fill * 5 - S.collapses * 50) * mult) : 0;
@@ -791,6 +806,7 @@ function showNotice() {
     <ul class="notice">
       <li><b>단계 도전</b>1단계부터 차례로 열려요. 10단계를 모두 완료하면 수료증을 드려요.</li>
       <li><b>슬롯머신</b>가운데 "선택" 버튼을 누르면 영역별로 차량과 장비가 뽑혀요. 마음에 안 들면 오른쪽 "다시"로 다시 뽑을 수 있어요 (${REROLL}코인).</li>
+      <li><b>바퀴 턱</b>트렁크 양옆 바닥의 회색 턱은 뒷바퀴 자리예요. 넓은 짐은 턱 위에 걸쳐 올리거나 턱 사이에 넣어야 해요.</li>
       <li><b>짐 싣기</b>장비를 누르면 트렁크 앞으로 와요. 조이스틱으로 옮기고 내려놓으세요. 아래 짐을 빼면 윗짐이 무너지고, 튀어나온 짐이 있으면 문이 닫히지 않아요.</li>
       <li><b>아이템 상점</b>경량 장비, 루프박스, 시트 추가 폴딩, 시간 추가를 코인으로 살 수 있어요.</li>
       <li><b>참고</b>차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치예요.</li>

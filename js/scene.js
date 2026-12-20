@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
+import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
 import { buildCar, buildGear, groundTex } from './models.js';
 
 export const FLOOR = 7; // 적재함 바닥 높이 (칸, 70cm)
@@ -170,7 +171,7 @@ export class World {
   }
 
   // 차량 만들기. dims = [W, D, H] 칸
-  buildCar(car, dims) {
+  buildCar(car, dims, wells = []) {
     if (this.car) this.scene.remove(this.car);
     const [W, D, H] = dims;
     const c = buildCar(car, dims, FLOOR);
@@ -189,6 +190,20 @@ export class World {
     guide.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 })));
     const bx = new THREE.Box3(new THREE.Vector3(-W / 2, FLOOR, -D), new THREE.Vector3(W / 2, FLOOR + H, 0));
     this.boundsHelper = new THREE.Box3Helper(bx, 0x7dffb0); guide.add(this.boundsHelper);
+    // 뒷바퀴 하우스 (트렁크 양옆 턱)
+    const wellMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 1 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0x55565c, roughness: .7 });
+    for (const w of wells) {
+      const wg = new THREE.Group();
+      const body = new THREE.Mesh(new RoundedBoxGeometry(w.sx, w.sy, w.sz, 3, .35), wellMat);
+      body.castShadow = body.receiveShadow = true; wg.add(body);
+      const lip = new THREE.Mesh(new RoundedBoxGeometry(w.sx + .06, .14, w.sz + .06, 2, .06), trim);
+      lip.position.y = w.sy / 2 - .05; wg.add(lip);
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w.sx, w.sy, w.sz)), new THREE.LineBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 }));
+      wg.add(edge);
+      wg.position.set(-W / 2 + w.x + w.sx / 2, FLOOR + w.y + w.sy / 2, -D + w.z + w.sz / 2);
+      guide.parent.add(wg);
+    }
     this.items = new THREE.Group(); g.add(this.items);
     this.dims = dims; this.carSpec = car; this.roofY = roofY; this.cw = cw;
     this.roofBox = null;
