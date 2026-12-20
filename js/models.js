@@ -418,6 +418,7 @@ export function buildGear(item) {
   const c = item.color, gl = item.glyph, p = item.product;
   if (gl === 'cooler') hardCase(g, bx, by, bz, c, item, { lid: 0xf2f2f2, latch: true });
   else if (gl === 'power') hardCase(g, bx, by, bz, 0x3a3d42, item, { lid: 0x55595f, screen: true });
+  else if (gl === 'box' && item.cat === 'storage') hardCase(g, bx, by, bz, /정리함/.test(p) ? 0xa9adb2 : /폴딩/.test(p) ? 0x8f9399 : c, item, { lid: /정리함/.test(p) ? 0x4a4e54 : undefined, latch: true });
   else if (gl === 'box') hardCase(g, bx, by, bz, c, item, { latch: /컨테이너/.test(p) });
   else if (gl === 'pot') {
     if (/필드쿠커/.test(p)) cylinderThing(g, bx, by, bz, 0xb9bec4, item, { metal: .9, rough: .3 });

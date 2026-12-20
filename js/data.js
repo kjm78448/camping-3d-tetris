@@ -4,7 +4,7 @@
 // 공식 제원(L) 과 실측 리뷰를 바탕으로 박스 형태로 단순화한 "추정치"입니다.
 // 캠핑용품 포장 크기·무게도 제조사 공개값과 판매 페이지를 참고한 "추정치"입니다.
 
-import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1220y';
+import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1220z';
 
 export const CELL = 10; // 게임 격자 1칸 = 10cm
 
@@ -126,6 +126,22 @@ export const GEAR = [
         { label: '35', d: [55, 41, 38], kg: 9.5 } ] } ] },
     { brand: '이글루', products: [
       { name: '랠리 쿨러', options: [ { label: '25QT', d: [48, 32, 34], kg: 3.5 } ] } ] },
+  ] },
+  { id: 'storage', name: '수납박스', required: true, color: 0x5f6b3a, glyph: 'box', brands: [
+    { brand: '에이치엠티', products: [
+      { name: '트렁크 정리함', options: [
+        { label: '36L', d: [48, 31, 31], kg: 2.0 },
+        { label: '55L', d: [53, 36, 34], kg: 2.6 } ] } ] },
+    { brand: '원스위크라이프', products: [
+      { name: '스태킹 카고박스 플랫', options: [
+        { label: '50L 카키', d: [60, 40, 33], kg: 3.2 },
+        { label: '30L', d: [50, 34, 28], kg: 2.2 } ] } ] },
+    { brand: '트렁크카고', products: [
+      { name: '스태킹 컨테이너', options: [
+        { label: '50L', d: [60, 39, 37], kg: 3.4 },
+        { label: '30L 2개', d: [50, 33, 29], kg: 2.3, n: 2 } ] } ] },
+    { brand: '코멧', products: [
+      { name: '폴딩 컨테이너', options: [ { label: '46L', d: [53, 37, 30], kg: 2.4 } ] } ] },
   ] },
   { id: 'climate', name: '냉방·온열', required: true, color: 0xd9822b, glyph: 'heat', brands: [
     { brand: '파세코', products: [
