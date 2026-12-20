@@ -19,27 +19,24 @@
   <div class="introBtns"><button id="introSound" hidden>소리 켜기</button><button id="introSkip">건너뛰기</button></div>
 </div>
 
-<!-- 로그인 / 회원가입 -->
-<div id="account" class="account" hidden>
-  <div class="acCard">
-    <img src="brand/symbol.svg" alt="" width="72" height="72">
-    <h2><span class="t3d">3D</span> 캠핑 테트리스</h2>
-    <div class="acBody"></div>
-  </div>
-</div>
-
-<!-- 1. 세팅: 슬롯머신 -->
-<section id="setup" class="screen on">
-  <header class="hero">
-    <div class="user"><span class="who">🙂 <b id="userNick">손님</b></span><button id="certBtn" hidden>🎓 수료증</button><button id="logout" hidden>로그아웃</button></div>
-    <div class="coins"><b id="coinN">0</b> 코인</div>
+<!-- 1. 첫 페이지: 배경 이미지 + 로그인 -->
+<section id="account" class="account">
+  <div class="acHero">
     <img class="logo" src="brand/symbol.svg" alt="" width="64" height="64">
     <h1 class="title"><span class="t3d">3D</span><span class="tm">캠핑 테트리스</span></h1>
     <p class="tag">차에 캠핑 장비를 꽉 채워 싣고 출발!</p>
+  </div>
+  <div class="acCard"><div class="acBody"></div></div>
+</section>
+
+<!-- 2. 세팅: 슬롯머신 -->
+<section id="setup" class="screen">
+  <header class="topbar">
+    <div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span><b class="b3d">3D</b> 캠핑 테트리스</span></div>
+    <nav class="menu"><button id="noticeBtn">공지</button><button id="meBtn">내 정보</button></nav>
   </header>
-  <p class="prog"><b id="progTxt"></b><span>1단계부터 차례로 열려요 · 10단계를 모두 완료하면 수료증!</span></p>
-  <nav class="levels" id="levels" aria-label="레벨"></nav>
-  <p class="lvinfo" id="lvinfo"></p>
+  <nav class="levels" id="levels" aria-label="단계"></nav>
+  <p class="lvinfo"><span id="lvinfo"></span> · 🪙 <b id="coinN">0</b></p>
 
   <div class="stage">
     <div class="side">
@@ -47,15 +44,18 @@
       <div class="pic" id="picBox"><span>?</span></div>
     </div>
     <div class="slot" id="slot">
-      <div class="crown"><span>JACKPOT</span></div>
+      <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+      <div class="crown"><i>★</i><span>JACKPOT</span><i>★</i></div>
+      <div class="fx" id="slotFx" aria-hidden="true"></div>
       <div class="win">
         <div class="reel"><div class="strip" id="r0"></div></div>
         <div class="reel"><div class="strip" id="r1"></div></div>
         <div class="reel"><div class="strip" id="r2"></div></div>
       </div>
       <div class="base">
-        <button id="spinBtn" class="spin">돌리기</button>
-        <button id="nextBtn" class="next" hidden>다음 ▶</button>
+        <span class="baseL" id="rowNo">1 / 6</span>
+        <button id="spinBtn" class="spin" aria-label="돌리기"><span>돌리기</span></button>
+        <button id="againBtn" class="again" disabled>다시<small>−20</small></button>
       </div>
       <button class="lever" id="lever" aria-label="레버 당기기"><i></i><b></b></button>
     </div>
@@ -71,7 +71,7 @@
   <div class="startbar"><button id="go" class="big" disabled>게임을 시작하겠습니다</button></div>
 </section>
 
-<!-- 2. 게임 -->
+<!-- 3. 게임 -->
 <section id="game" class="screen">
   <div id="view">
     <div class="hud">

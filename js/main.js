@@ -166,9 +166,8 @@ function drawLevels() {
     return `<button data-l="${l}" class="${cls}" aria-pressed="${S.level === l}"${open ? '' : ' aria-disabled="true"'}>${done ? '✓ ' : open ? '' : '🔒 '}${l}단계</button>`;
   }).join('');
   const sel = $('levels').querySelector('.sel'); sel?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  if (p) $('progTxt').textContent = allCleared(p) ? '10단계 모두 완료!' : `${p.cleared.length} / ${MAX_LEVEL} 단계 완료`;
   const cfg = levelCfg(S.level), s = S.setup;
-  $('lvinfo').textContent = `제한시간 ${fmtT(cfg.time + (s?.bonusTime || 0))} · 장비 ${cfg.categories.length}종${cfg.optional ? ` + 선택 ${cfg.optional}` : ''} · 트렁크 목표 약 ${Math.round(cfg.fill * 100)}% 채움`;
+  $('lvinfo').textContent = `${S.level}단계 · ⏱ ${fmtT(cfg.time + (s?.bonusTime || 0))} · 장비 ${cfg.categories.length}종${cfg.optional ? ` + 선택 ${cfg.optional}` : ''} · 채움 ${Math.round(cfg.fill * 100)}%`;
 }
 
 function drawChips() {
@@ -188,12 +187,7 @@ function drawMachine() {
     el.innerHTML = `<div>${r.done ? esc(r.vals[ci]) : (r.kind === 'car' ? ['제조사', '차량명', '폴딩'] : ['브랜드', '제품', '옵션'])[ci]}</div>`;
     el.parentElement.classList.toggle('blank', !r.done);
   });
-  const all = S.setup.rows.every(x => x.done);
-  $('spinBtn').textContent = r.done ? `다시하기 −${REROLL}` : '돌리기';
-  $('spinBtn').classList.toggle('again', !!r.done);
-  $('nextBtn').hidden = !r.done || all;
-  $('go').disabled = !all;
-  $('go').classList.toggle('ready', all);
+  drawButtons();
 }
 
 function drawPicked(dropId) {
@@ -214,47 +208,105 @@ function resetSetup() {
   drawSetup();
 }
 
-function spin() {
+function drawButtons() {
+  const rows = S.setup.rows, r = rows[S.cur], all = rows.every(x => x.done);
+  $('rowNo').textContent = `${S.cur + 1} / ${rows.length}`;
+  $('spinBtn').disabled = S.spinning || all;
+  $('spinBtn').querySelector('span').textContent = all ? '완료' : '돌리기';
+  $('againBtn').disabled = S.spinning || !r.done;
+  $('againBtn').querySelector('small').textContent = `−${REROLL}`;
+  $('go').disabled = !all || S.spinning;
+  $('go').classList.toggle('ready', all && !S.spinning);
+}
+
+// 진짜 슬롯머신처럼: 3칸이 함께 돌다가 1칸, 2칸, 3칸 순서로 멈춰요.
+function spinReels(r, done) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stops = reduce ? [0, 0, 0] : [1000, 1650, 2300];
+  const cell = x => `<div>${esc(x)}</div>`;
+  r.vals.forEach((v, ci) => {
+    const el = $('r' + ci), reel = el.parentElement;
+    reel.classList.remove('blank', 'hit');
+    const loop = Array.from({ length: 8 }, () => pick(r.pools[ci]));
+    el.innerHTML = [...loop, ...loop].map(cell).join('');
+    el.style.transition = 'none'; el.style.transform = '';
+    el.style.setProperty('--loop', `${-loop.length * RH}px`);
+    el.style.animationDelay = `${-ci * 0.13}s`;
+    if (!reduce) { el.classList.add('roll'); reel.classList.add('blur'); }
+    setTimeout(() => {
+      el.classList.remove('roll'); reel.classList.remove('blur');
+      const tail = [pick(r.pools[ci]), pick(r.pools[ci]), pick(r.pools[ci]), v];
+      el.innerHTML = tail.map(cell).join('');
+      el.style.transition = 'none'; el.style.transform = 'translateY(0)';
+      void el.offsetWidth;
+      el.style.transition = reduce ? 'none' : 'transform 460ms cubic-bezier(.25,.9,.35,1.3)';
+      el.style.transform = `translateY(${-(tail.length - 1) * RH}px)`;
+      setTimeout(() => { reel.classList.add('hit'); burst('spark', 20 + ci * 30, 30, 8); }, reduce ? 0 : 460);
+    }, stops[ci]);
+  });
+  setTimeout(done, stops[2] + (reduce ? 50 : 650));
+}
+
+// 슬롯머신 테두리 전구 (둥근 지붕 + 양옆 + 바닥)
+function makeBulbs() {
+  const pts = [];
+  for (let k = 0; k <= 12; k++) { const a = Math.PI * (1 - k / 12); pts.push([50 + 47 * Math.cos(a), 31 - 28 * Math.sin(a)]); }
+  for (let k = 1; k <= 5; k++) pts.push([97, 31 + k * 11]);
+  for (let k = 1; k <= 7; k++) pts.push([97 - k * 94 / 8, 97]);
+  for (let k = 5; k >= 1; k--) pts.push([3, 31 + k * 11]);
+  $('bulbs').innerHTML = pts.map(([x, y], i) => `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;animation-delay:${(-(i % 3) * 0.4).toFixed(2)}s"></i>`).join('');
+}
+// 칸이 멈출 때 반짝, 다 멈추면 코인이 튀어요
+function burst(kind, x, y, n) {
+  const fx = $('slotFx'); if (!fx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let k = 0; k < n; k++) {
+    const e = document.createElement('i'); e.className = kind;
+    const a = Math.random() * Math.PI * 2, d = kind === 'coin' ? 70 + Math.random() * 90 : 20 + Math.random() * 30;
+    e.style.left = x + '%'; e.style.top = y + '%';
+    e.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+    e.style.setProperty('--dy', `${Math.sin(a) * d * (kind === 'coin' ? .6 : 1) + (kind === 'coin' ? 60 : 0)}px`);
+    e.style.animationDelay = `${Math.random() * (kind === 'coin' ? .25 : .05)}s`;
+    fx.appendChild(e); setTimeout(() => e.remove(), 1500);
+  }
+}
+
+function pullLever() {
+  const lever = $('lever'), slot = $('slot');
+  lever.classList.remove('pull'); slot.classList.remove('kick');
+  void lever.offsetWidth;
+  lever.classList.add('pull'); slot.classList.add('kick');
+}
+
+// again=true 이면 지금 영역을 다시 뽑아요 (코인 차감)
+function spin(again = false) {
   if (S.spinning) return;
-  const s = S.setup, ri = S.cur, r0 = s.rows[ri];
-  if (r0.done) {
+  const s = S.setup;
+  if (again === true) {
+    if (!s.rows[S.cur].done) return;
     if (S.coins < REROLL) { toast(`코인이 부족해요 (다시하기 ${REROLL}코인)`, 'bad'); return; }
     setCoins(S.coins - REROLL);
-    rerollRow(s, ri);
-    s.rows[ri].done = false;
+    rerollRow(s, S.cur);
+    s.rows[S.cur].done = false;
+  } else if (s.rows[S.cur].done) {
+    if (s.rows.every(x => x.done)) return;
+    nextRow();
   }
-  const r = s.rows[ri];
-  S.spinning = true;
-  const lever = $('lever'); lever.classList.remove('pull'); void lever.offsetWidth; lever.classList.add('pull');
+  const ri = S.cur, r = s.rows[ri];
+  S.spinning = true; drawButtons();
+  pullLever();
   $('slot').classList.add('spinning');
   $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last = 0;
-  r.vals.forEach((v, ci) => {
-    const el = $('r' + ci);
-    el.parentElement.classList.remove('blank', 'hit');
-    const list = Array.from({ length: 14 + ci * 5 }, () => pick(r.pools[ci])).concat(v);
-    el.innerHTML = list.map(x => `<div>${esc(x)}</div>`).join('');
-    const dur = reduce ? 0 : 1000 + ci * 450;
-    last = Math.max(last, dur);
-    el.style.transition = 'none'; el.style.transform = 'translateY(0)';
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      el.style.transition = `transform ${dur}ms cubic-bezier(.15,.7,.25,1.08)`;
-      el.style.transform = `translateY(${-(list.length - 1) * RH}px)`;
-    }));
-    setTimeout(() => el.parentElement.classList.add('hit'), dur);
-  });
-  setTimeout(() => {
+  spinReels(r, () => {
     r.done = true; r.at = Date.now(); S.spinning = false;
     $('slot').classList.remove('spinning');
+    const slot = $('slot'); slot.classList.remove('won'); void slot.offsetWidth; slot.classList.add('won');
+    setTimeout(() => slot.classList.remove('won'), 1700);
+    burst('coin', 50, 35, 14);
     $('picBox').innerHTML = `<img src="${rowImage(r)}" alt="">`; $('picBox').classList.add('has', 'pop');
     setTimeout(() => $('picBox').classList.remove('pop'), 600);
-    drawChips(); drawPicked(r.id); drawShop(); drawLevels();
-    const all = s.rows.every(x => x.done);
-    $('spinBtn').textContent = `다시하기 −${REROLL}`; $('spinBtn').classList.add('again');
-    $('nextBtn').hidden = all; $('go').disabled = !all; $('go').classList.toggle('ready', all);
-    if (all) toast('모든 선택 완료! 게임을 시작할 수 있어요');
-  }, last + 200);
+    drawChips(); drawPicked(r.id); drawShop(); drawLevels(); drawButtons();
+    if (s.rows.every(x => x.done)) toast('모든 선택 완료! 게임을 시작할 수 있어요');
+  });
 }
 
 function nextRow() {
@@ -623,11 +675,11 @@ function bind() {
     if (S.prog && !unlocked(S.prog, l)) { toast(`${l - 1}단계를 먼저 완료해야 열려요`, 'bad'); return; }
     S.level = l; resetSetup();
   };
-  $('lever').onclick = spin; $('spinBtn').onclick = spin; $('nextBtn').onclick = nextRow;
+  $('lever').onclick = () => spin(); $('spinBtn').onclick = () => spin(); $('againBtn').onclick = () => spin(true);
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
-  $('certBtn').onclick = showCert;
-  $('logout').onclick = () => { S.be?.logout?.(); location.reload(); };
+  $('noticeBtn').onclick = showNotice;
+  $('meBtn').onclick = showMe;
   resetSetup();
   $('go').onclick = () => enterGame();
   $('start').onclick = () => { $('startCover').hidden = true; S.running = true; status(); toast('짐을 눌러서 트렁크로 옮기세요'); };
@@ -653,6 +705,8 @@ function bind() {
       $('setup').classList.add('on'); resetSetup(); window.scrollTo(0, 0);
     }
     if (e.target.id === 'cert') showCert();
+    if (e.target.id === 'logout') { S.be?.logout?.(); location.reload(); }
+    if (e.target.id === 'close') $('modal').hidden = true;
     if (e.target.id === 'certClose') {
       $('modal').hidden = true;
       document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
@@ -676,9 +730,7 @@ function bind() {
 /* ---------- 로그인한 사람 / 수료증 ---------- */
 function drawUser() {
   const p = S.prog; if (!p) return;
-  $('userNick').textContent = p.nick;
-  $('logout').hidden = S.be?.kind !== 'local';
-  $('certBtn').hidden = !p.certAt;
+  $('meBtn').textContent = p.certAt ? '🎓 내 정보' : '내 정보';
   drawLevels();
 }
 function showCert() {
@@ -701,12 +753,41 @@ function showCert() {
   $('modalCard').querySelector('.certName b').textContent = p.nick;
   $('modal').hidden = false;
 }
+function showNotice() {
+  $('modalCard').innerHTML = `
+    <h2>공지</h2>
+    <ul class="notice">
+      <li><b>단계 도전</b>1단계부터 차례로 열려요. 10단계를 모두 완료하면 수료증을 드려요.</li>
+      <li><b>슬롯머신</b>가운데 버튼을 누르면 영역별로 차량과 장비가 뽑혀요. 마음에 안 들면 오른쪽 "다시"로 다시 뽑을 수 있어요 (${REROLL}코인).</li>
+      <li><b>짐 싣기</b>장비를 누르면 트렁크 앞으로 와요. 조이스틱으로 옮기고 내려놓으세요. 아래 짐을 빼면 윗짐이 무너지고, 튀어나온 짐이 있으면 문이 닫히지 않아요.</li>
+      <li><b>아이템 상점</b>경량 장비, 루프박스, 시트 추가 폴딩, 시간 추가를 코인으로 살 수 있어요.</li>
+      <li><b>참고</b>차량 적재공간과 장비 크기는 공개 제원과 리뷰를 바탕으로 한 추정치예요.</li>
+    </ul>
+    <div class="btns"><button id="close" class="big">확인</button></div>`;
+  $('modal').hidden = false;
+}
+function showMe() {
+  const p = S.prog; if (!p) return;
+  const rows = Array.from({ length: MAX_LEVEL }, (_, i) => {
+    const l = i + 1, done = p.cleared.includes(l);
+    return `<li class="${done ? 'ok' : ''}"><span>${l}단계</span><b>${done ? `✓ ${(p.best[l] || 0).toLocaleString()}점` : unlocked(p, l) ? '도전 중' : '🔒'}</b></li>`;
+  }).join('');
+  $('modalCard').innerHTML = `
+    <h2>내 정보</h2>
+    <p class="meNick"><b></b> 님</p>
+    <div class="meStats"><div><small>완료</small><b>${p.cleared.length} / ${MAX_LEVEL}</b></div><div><small>코인</small><b>${S.coins.toLocaleString()}</b></div></div>
+    <ul class="res meLv">${rows}</ul>
+    <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind === 'local' ? '<button id="logout">로그아웃</button>' : ''}</div>`;
+  $('modalCard').querySelector('.meNick b').textContent = p.nick;
+  $('modal').hidden = false;
+}
 function signedIn(p, be) {
   S.prog = p; S.be = be;
   p.cleared = Array.isArray(p.cleared) ? p.cleared : []; p.best = p.best || {};
   S.coins = p.coins ?? 300; $('coinN').textContent = S.coins;
   S.level = nextLevel(p);
-  drawUser(); resetSetup();
+  $('setup').classList.add('on');
+  drawUser(); resetSetup(); window.scrollTo(0, 0);
 }
 
 /* ---------- 인트로 ---------- */
@@ -730,9 +811,10 @@ async function intro() {
   fx.start();
 }
 
+makeBulbs();
 bind();
 intro();
 startAccount({ el: $('account'), onIn: signedIn, toast });
 
 window.__game = S; // 디버그용
-window.__api = { showCert, result, select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };
+window.__api = { showCert, showMe, result, select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };
