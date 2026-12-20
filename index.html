@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1220j">
+<link rel="stylesheet" href="css/style.css?v=1220k">
 </head>
 <body>
 
@@ -74,12 +74,45 @@
 <!-- My캠핑 / 스토리 / 트랜드 (준비 중) -->
 <section id="my" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>My캠핑</span></div></header>
-  <div class="soon">
-    <div class="soonIco">🚙</div>
-    <h2>내 차와 내 장비로 미리 실어 보기</h2>
-    <p>내 차량과 가지고 있는 캠핑 장비를 등록해 두고, 출발 전에 트렁크에 어떻게 실을지 3D로 시뮬레이션해요. 제원이 없는 장비는 가로·세로·높이를 직접 넣어 저장할 수 있어요.</p>
-    <ul><li>내 차량 등록 (시트 폴딩 상태별 적재공간)</li><li>내 장비 보관함 (직접 크기 입력)</li><li>싣기 시뮬레이션과 배치 저장</li></ul>
-    <span class="badge">준비 중</span>
+  <nav class="mySeg"><button data-t="store" class="on">📦 나의 창고</button><button data-t="car">🚙 내 차량</button><button data-t="sim">🧳 실어 보기</button></nav>
+
+  <div id="my_store">
+    <div class="meStats my3" id="myStats"></div>
+    <div id="myList"></div>
+    <div class="myBtns"><button id="addOpen" class="big">＋ 장비 담기</button><button id="customOpen" class="sub">✏️ 직접 입력</button></div>
+    <div id="addBox" class="myBox" hidden>
+      <label>분류 <select id="addCat"></select></label>
+      <div id="addList" class="addList"></div>
+    </div>
+    <div id="customBox" class="myBox" hidden>
+      <form id="customForm" class="acForm">
+        <label>장비 이름<input name="name" maxlength="20" required placeholder="예: 우리집 접이식 박스"></label>
+        <label>분류<select name="cat" id="customCat"></select></label>
+        <div class="dims3"><label>가로 cm<input name="w" type="number" inputmode="decimal" min="1" max="300" required></label><label>세로 cm<input name="dd" type="number" inputmode="decimal" min="1" max="300" required></label><label>높이 cm<input name="h" type="number" inputmode="decimal" min="1" max="300" required></label></div>
+        <label>무게 kg<input name="kg" type="number" inputmode="decimal" min="0" max="200" step="0.1"></label>
+        <button class="big" type="submit">창고에 담기</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="my_car" hidden>
+    <p class="myNow" id="myCarNow"></p>
+    <div class="myBox">
+      <label>제조사 <select id="carMaker"></select></label>
+      <label>차종 <select id="carModel"></select></label>
+      <p class="hint">시트 폴딩 상태를 눌러 내 차로 등록하세요.</p>
+      <div id="carFolds" class="folds"></div>
+    </div>
+  </div>
+
+  <div id="my_sim" hidden>
+    <div class="myBox simSel">
+      <label>차량 <select id="simCar"></select></label>
+      <label>폴딩 <select id="simFold"></select></label>
+    </div>
+    <div id="simOut"></div>
+    <div id="myView" class="myView" hidden></div>
+    <div id="simAll" class="simAll"></div>
   </div>
 </section>
 <section id="story" class="screen page">
@@ -154,6 +187,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1220j"></script>
+<script type="module" src="js/main.js?v=1220k"></script>
 </body>
 </html>

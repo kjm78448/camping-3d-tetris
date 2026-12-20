@@ -299,3 +299,49 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .soon p{font-size:15px;line-height:1.6;margin:0 0 12px;opacity:.9}
 .soon ul{text-align:left;margin:0 auto 16px;padding-left:20px;font-size:14px;line-height:1.8;max-width:300px}
 .badge{display:inline-block;background:var(--fire);color:#fff;font-weight:900;padding:5px 16px;border-radius:999px}
+
+/* My캠핑 */
+.mySeg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0;background:rgba(0,0,0,.25);border-radius:14px;padding:4px}
+.mySeg button{min-height:40px;border-radius:10px;background:none;color:#cfe0d5;font-weight:700;font-size:13px}
+.mySeg button.on{background:var(--gold);color:#3a2a05}
+.my3{grid-template-columns:repeat(3,1fr)!important;color:#1d2a22}
+.myCat{font:400 18px 'Black Han Sans',sans-serif;color:#fff;margin:16px 0 6px}
+.myCat small{font:700 13px 'Noto Sans KR',sans-serif;color:var(--gold);margin-left:4px}
+#myList,.simAll{display:flex;flex-direction:column;gap:6px}
+.myItem{grid-template-columns:56px minmax(0,1fr) auto!important}
+.myItem img{width:56px!important;height:56px!important}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{min-height:32px;width:32px;border-radius:50%;background:#e5d8bb;color:#1F3D2B;font-weight:900;font-size:18px;padding:0}
+.qty b{min-width:20px;text-align:center}
+.myBtns{display:flex;gap:8px;margin:14px 0}
+.myBtns .big{flex:1}
+.myBtns .sub{background:rgba(255,255,255,.12);color:#fff;font-weight:700;padding:0 14px;border:1px solid rgba(255,255,255,.3)}
+.myBox{background:rgba(255,255,255,.07);border-radius:16px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.myBox label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#cfe0d5}
+.myBox select,.myBox input{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:2px solid #d3c49f;background:#fff;color:#1d2a22;min-height:44px}
+.myBox .acForm label{color:#cfe0d5}
+.dims3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.addList{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.addRow{display:flex;align-items:center;gap:8px;text-align:left;background:#fffaf0;color:#1d2a22;padding:8px 10px;border-radius:12px}
+.addRow span{flex:1;min-width:0;display:flex;flex-direction:column}
+.addRow small{font-size:12px;color:#7a5a2a}.addRow b{font-size:15px}.addRow em{font-style:normal;font-size:12px;color:#4a5a50}
+.addRow i{font-style:normal;background:var(--fire);color:#fff;font-weight:900;font-size:13px;padding:6px 10px;border-radius:999px}
+.myNow{background:#fffaf0;color:#1d2a22;border-radius:14px;padding:12px;font-size:15px;margin:0 0 12px}
+.hint{font-size:13px;opacity:.8;margin:0}
+.folds{display:flex;flex-direction:column;gap:6px}
+.fold{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;background:#fffaf0;color:#1d2a22;padding:10px 12px;border-radius:12px;border:3px solid transparent}
+.fold b{font-size:15px}.fold span{grid-column:1;font-size:13px;color:#4a5a50}
+.fold i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:900;font-size:13px;color:#b4510c}
+.fold.on{border-color:var(--gold);background:#fff3d6}.fold.on i{color:#2f7d4a}
+.simSel{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.simMsg{margin:10px 0;padding:10px 12px;border-radius:12px;font-weight:700}
+.simMsg.good{background:#d8f3dc;color:#1b4332}.simMsg.bad{background:#ffe3e0;color:#8a1c12}
+.leftList{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.leftList span{background:#ffe3e0;color:#8a1c12;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.leftList small{font-weight:400;opacity:.8}
+.myView{height:320px;border-radius:16px;overflow:hidden;margin-bottom:8px;touch-action:none}
+.myView[hidden]{display:none}
+.cmp{display:flex;align-items:center;gap:8px;text-align:left;background:rgba(255,255,255,.08);color:#fff;padding:8px 12px;border-radius:12px;border:2px solid transparent}
+.cmp span{flex:1;display:flex;flex-direction:column}.cmp small{font-size:12px;opacity:.75}
+.cmp em{font-style:normal;font-weight:900;font-size:13px;color:#ffb4a8}
+.cmp.ok em{color:#9be7b0}.cmp.cur{border-color:var(--gold)}

@@ -1,8 +1,10 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220j';
-import { playIntro } from './intro.js?v=1220j';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220j';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220j';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220k';
+import { playIntro } from './intro.js?v=1220k';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220k';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220k';
+import { wellsFor, wellsVol } from './pack.js?v=1220k';
+import { initMyCamp } from './mycamp.js?v=1220k';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -97,19 +99,6 @@ function itemsVolume(setup) {
   return expandRows(setup.rows).reduce((s, r) => { const it = makeItem(r, 0); return s + it.base[0] * it.base[1] * it.base[2]; }, 0);
 }
 const sorted = a => a.slice().sort((x, y) => y - x);
-// 뒷바퀴 하우스: 트렁크 양쪽 벽 아래로 바퀴 덮개가 튀어나와 있어요 (칸 단위 상자)
-// z=0 이 좌석 쪽, z=D 가 트렁크 문 쪽이에요.
-export function wellsFor(W, D, H) {
-  const ww = W >= 10 ? 2 : 1, wh = Math.min(3, H - 3);
-  const z1 = D - 2, wl = Math.min(8, D - 4), z0 = Math.max(0, z1 - wl);
-  if (wl < 2 || wh < 1) return [];
-  return [
-    { x: 0, y: 0, z: z0, sx: ww, sy: wh, sz: z1 - z0 },
-    { x: W - ww, y: 0, z: z0, sx: ww, sy: wh, sz: z1 - z0 },
-  ];
-}
-const wellsVol = (W, D, H) => wellsFor(W, D, H).reduce((a, b) => a + b.sx * b.sy * b.sz, 0);
-
 function fits(srcD, car, fi) {
   const b = sorted([cells(srcD[0]), cells(srcD[1]), cells(srcD[2])]), sp = sorted(carDims(car, fi));
   return b[0] <= sp[0] && b[1] <= sp[1] && b[2] <= sp[2];
@@ -725,6 +714,7 @@ function bind() {
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
   $('noticeBtn').onclick = showNotice;
+  myCamp = initMyCamp({ CARS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast });
   $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
   resetSetup();
@@ -774,9 +764,11 @@ function bind() {
 }
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
 const TABS = ['setup', 'my', 'story', 'trend'];
+let myCamp = null;
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === id));
   const tab = TABS.includes(id);
+  if (id === 'my') myCamp?.show();
   $('tabbar').hidden = !tab; document.body.classList.toggle('hasTabs', tab);
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   window.scrollTo(0, 0);
