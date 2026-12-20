@@ -1,6 +1,7 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1220s';
+import { cells, carDims, autoPack } from './pack.js?v=1220u';
+import { CarViewer } from './carview.js?v=1220u';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -99,24 +100,55 @@ export function initMyCamp(deps) {
   }
   const foldInfo = f => { const [W, D, H] = f.dims; return `<b>${esc(f.label)}</b> · 적재 공간 ${W}×${D}×${H}cm · 약 ${Math.round(W * D * H / 1000).toLocaleString()}L`; };
 
+  let viewer = null, viewKey = '', specOn = false;
+  function drawCarList(mineCi) {
+    const groups = [];
+    CARS.forEach((c, i) => { let g = groups.find(x => x.m === c.maker); if (!g) groups.push(g = { m: c.maker, list: [] }); g.list.push([c, i]); });
+    $('carList').innerHTML = groups.map(g => `<h4>${esc(g.m)}</h4>` + g.list.map(([c, i]) =>
+      `<button data-ci="${i}" class="${i === sel.ci ? 'on' : ''}"><b>${esc(c.model)}</b><small>${(c.v.L / 1000).toFixed(2)}m · ${esc(c.v.seats)}</small>${i === mineCi ? '<em>내 차</em>' : ''}</button>`).join('')).join('');
+  }
+  function drawSpec(car) {
+    const v = car.v, n = x => x.toLocaleString();
+    $('carSpec').innerHTML = `<h4>${esc(car.maker)} ${esc(v.name)} 제원</h4>
+      <div class="spGrid">
+        <div><small>전장</small><b>${n(v.L)}mm</b></div><div><small>전폭</small><b>${n(v.W)}mm</b></div><div><small>전고</small><b>${n(v.H)}mm</b></div>
+        <div><small>축거</small><b>${n(v.WB)}mm</b></div><div><small>트렁크(공식)</small><b>${esc(v.trunk || '-')}</b></div><div><small>탑승</small><b>${esc(v.seats)}</b></div>
+      </div>
+      <table><tr><th>시트 상태</th><th>적재 공간 (가로×깊이×높이)</th><th>부피</th></tr>
+      ${car.folds.map((f, i) => { const [W, D, H] = f.dims; return `<tr${i === sel.fi ? ' style="color:#ffe08a;font-weight:800"' : ''}><td>${esc(f.label)}</td><td>${W}×${D}×${H}cm</td><td>약 ${Math.round(W * D * H / 1000).toLocaleString()}L</td></tr>`; }).join('')}
+      </table>
+      ${v.year ? `<p>연식: ${esc(v.year)}</p>` : ''}${v.trunkNote ? `<p>${esc(v.trunkNote)}</p>` : ''}
+      <p>적재 공간은 3D 모형의 실내 크기로 계산한 값이라 실제와 조금 다를 수 있어요.</p>`;
+  }
+  function drawCarBar(car) {
+    const f = car.folds[sel.fi], has3 = !!car.v.has3rdRow, B = k => $('cvBar').querySelector(`[data-cv="${k}"]`);
+    const open = viewer?.gateOpen;
+    B('gate').textContent = open ? '트렁크 닫기' : '트렁크 열기'; B('gate').classList.toggle('on', !!open);
+    B('f2').textContent = f.fold2 ? '2열 펴기' : '2열 접기'; B('f2').classList.toggle('on', !!f.fold2);
+    B('f3').textContent = has3 ? (f.fold3 ? '3열 펴기' : '3열 접기') : '3열 없음'; B('f3').classList.toggle('on', !!f.fold3); B('f3').disabled = !has3;
+    B('rot').classList.toggle('on', viewer ? viewer.rotate : true);
+    B('spec').classList.toggle('on', specOn); B('spec').textContent = specOn ? '제원 닫기' : '제원 보기';
+  }
   function drawCar() {
     const m = my(), ci = carIdx(m.car);
     if (!sel) sel = ci >= 0 ? { ci, fi: m.car.fold, color: m.car.color || CARS[ci].color } : { ci: 0, fi: 0, color: CARS[0].color };
-    const car = CARS[sel.ci];
-    $('carGrid').innerHTML = CARS.map((c, i) => `<button data-ci="${i}" class="${i === sel.ci ? 'on' : ''}"><small>${esc(c.maker)}</small><b>${esc(c.model)}</b><span>${(c.v.L / 1000).toFixed(2)}m · ${esc(c.v.seats)}</span>${i === ci ? '<i>내 차</i>' : ''}</button>`).join('');
+    const car = CARS[sel.ci], f = car.folds[sel.fi];
+    $('carPickName').textContent = `${car.maker} ${car.model}`;
+    drawCarList(ci);
     $('carColors').innerHTML = CAR_COLORS.map(c => `<button data-color="${c.hex}" title="${esc(c.name)}" class="${c.hex === sel.color ? 'on' : ''}" style="background:${c.hex}"></button>`).join('');
-    $('carFoldBtns').innerHTML = foldBtns(car, sel.fi);
-    $('carFoldInfo').innerHTML = foldInfo(car.folds[sel.fi]);
+    $('carFoldInfo').innerHTML = foldInfo(f);
     const mine = ci === sel.ci && m.car.fold === sel.fi && (m.car.color || car.color) === sel.color;
     $('carSave').textContent = mine ? '내 차로 등록되어 있어요 ✓' : '이 차를 내 차로 등록';
     $('carSave').disabled = mine;
     $('myCarNow').innerHTML = ci >= 0
       ? `지금 내 차: <b>${esc(CARS[ci].maker)} ${esc(CARS[ci].model)}</b> · ${esc(CARS[ci].folds[m.car.fold]?.label || '')}`
-      : '먼저 내 차를 골라 주세요. 색상과 시트 접기도 바꿔 볼 수 있어요.';
-    if (!carWorld) carWorld = new World($('carView'));
-    const [W, D, H] = carDims(car, sel.fi);
-    carWorld.resetCar(); carWorld.buildCar(car, [W, D, H], car.folds[sel.fi].wells, sel.fi, sel.color);
-    carWorld.resize(); carWorld.home('rear');
+      : '먼저 내 차를 골라 주세요. 트렁크를 열고 시트를 접어 볼 수 있어요.';
+    if (!viewer) viewer = new CarViewer($('carView'));
+    if (viewKey !== car.id) { viewer.show(car.v, sel.color, f.fold2, f.fold3); viewKey = car.id; }
+    else { viewer.setColor(sel.color); viewer.setFold(f.fold2, f.fold3); }
+    if (specOn) drawSpec(car);
+    $('carSpec').hidden = !specOn;
+    drawCarBar(car);
   }
 
   function drawSim() {
@@ -183,12 +215,20 @@ export function initMyCamp(deps) {
     }
     const add = e.target.closest('.addRow');
     if (add) { addGear($('addList').rows[+add.dataset.i]); return; }
-    const cg = e.target.closest('#carGrid button');
-    if (cg) { sel = { ci: +cg.dataset.ci, fi: 0, color: CARS[+cg.dataset.ci].color }; drawCar(); return; }
+    if (e.target.closest('#carPickBtn')) { $('carList').hidden = !$('carList').hidden; return; }
+    const cg = e.target.closest('#carList button');
+    if (cg) { sel = { ci: +cg.dataset.ci, fi: 0, color: CARS[+cg.dataset.ci].color }; $('carList').hidden = true; drawCar(); $('carView').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const cv = e.target.closest('#cvBar button');
+    if (cv && viewer) {
+      const k = cv.dataset.cv, car = CARS[sel.ci];
+      if (k === 'gate') viewer.setGate(!viewer.gateOpen);
+      else if (k === 'f2' || k === 'f3') { sel.fi = toggleFold(car, sel.fi, k === 'f2' ? 2 : 3); drawCar(); if (!viewer.gateOpen) { viewer.setGate(true); } }
+      else if (k === 'rot') viewer.rotate = !viewer.rotate;
+      else if (k === 'spec') { specOn = !specOn; drawCar(); if (specOn) $('carSpec').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      drawCarBar(car); return;
+    }
     const cc = e.target.closest('#carColors button');
     if (cc) { sel.color = cc.dataset.color; drawCar(); return; }
-    const cf = e.target.closest('#carFoldBtns button[data-row]');
-    if (cf) { sel.fi = toggleFold(CARS[sel.ci], sel.fi, +cf.dataset.row); drawCar(); return; }
     const sf = e.target.closest('#simFoldBtns button[data-row]');
     if (sf) { sim.fi = toggleFold(CARS[sim.ci], sim.fi, +sf.dataset.row); drawSim(); return; }
     if (e.target.id === 'carSave') {

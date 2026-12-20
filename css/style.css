@@ -478,3 +478,27 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .brandmark .cfMini{font:900 17px/1 Montserrat,sans-serif;letter-spacing:-.6px;color:#ffe08a}
 .brandmark .cfMini .b3d{font-weight:900;margin-right:4px}
 .title.cfMark .cfR{background:none;-webkit-text-stroke:0;filter:none}
+
+/* My캠핑 내 차량: 선택 목록 + 3D 뷰어 */
+.carPick{width:100%;display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#2f5d45,#22432f);border:2px solid var(--gold);color:#fff;font-weight:800;font-size:16px;margin-bottom:8px;box-shadow:none}
+.carPick span{flex:none}.carPick b{flex:1;text-align:right;color:#ffe08a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.carPick i{font-style:normal;color:#ffe08a}
+.carList{background:#14261c;border:2px solid rgba(232,182,76,.5);border-radius:14px;max-height:340px;overflow:auto;margin-bottom:10px}
+.carList h4{margin:0;padding:8px 12px 4px;font-size:12px;color:#E8B64C;position:sticky;top:0;background:#14261c}
+.carList button{display:flex;width:100%;align-items:center;gap:8px;padding:10px 12px;background:none;border:0;border-top:1px solid rgba(255,255,255,.06);color:#e7f1ea;text-align:left;border-radius:0;box-shadow:none;min-height:46px}
+.carList button b{flex:1;font-size:15px}.carList button small{font-size:11.5px;opacity:.7}
+.carList button.on{background:rgba(232,182,76,.18)}.carList button em{font-style:normal;font-size:10.5px;background:var(--fire);color:#fff;border-radius:6px;padding:1px 6px}
+.cvWrap{position:relative;margin-bottom:10px}
+.cvView{height:340px;margin:0}
+.cvBar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:6px}
+.cvBar button{min-height:42px;padding:4px 2px;border-radius:10px;background:#2c5440;color:#e7f1ea;font-weight:800;font-size:12.5px;border:2px solid #4f8a68;box-shadow:none;line-height:1.15}
+.cvBar button.on{background:#f59e0b;color:#1f1300;border-color:#ffe2a8}
+.cvBar button:disabled{opacity:.35}
+.carSpec{background:rgba(255,255,255,.07);border-radius:16px;padding:12px;margin-bottom:12px;color:#e7f1ea}
+.carSpec h4{margin:0 0 8px;font-size:15px;color:#ffe08a}
+.carSpec .spGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.carSpec .spGrid div{background:rgba(0,0,0,.2);border-radius:10px;padding:7px 8px}
+.carSpec .spGrid small{display:block;font-size:11px;opacity:.7}.carSpec .spGrid b{font-size:14px}
+.carSpec table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.carSpec td,.carSpec th{padding:5px 4px;border-top:1px solid rgba(255,255,255,.1);text-align:left}
+.carSpec th{color:#E8B64C;font-size:12px}
+.carSpec p{font-size:12.5px;opacity:.85;margin:8px 0 0;line-height:1.5}

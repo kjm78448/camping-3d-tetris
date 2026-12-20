@@ -1339,7 +1339,7 @@ export function buildSuv(v, opt = {}) {
     const fold = pv => { pv.rotation.x = FOLD; pv.position.y -= 0.07; pv.children.forEach(c => { if (c.userData.hr) c.visible = false; }); };
     if (opt.fold2) fold(row2Pivot);
     if (opt.fold3 && row3Pivot) fold(row3Pivot);
-    return { group: carRoot, tailgate: tailgatePivot, openAngle: pts.openAngle, wheels, roofParts, paintMat, gatePaint, gateGlass };
+    return { group: carRoot, tailgate: tailgatePivot, openAngle: pts.openAngle, wheels, roofParts, paintMat, gatePaint, gateGlass, row2Pivot, row3Pivot, cargoGroup };
 }
 
 /* ---------- 게임용 적재 공간 (모델과 같은 계산) ---------- */
