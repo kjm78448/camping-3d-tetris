@@ -1,7 +1,8 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1220z';
-import { CarViewer } from './carview.js?v=1220z';
+import { cells, carDims, autoPack } from './pack.js?v=1221a';
+import { CarViewer } from './carview.js?v=1221a';
+import { StoreViewer } from './storeview.js?v=1221a';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -65,69 +66,64 @@ export function initMyCamp(deps) {
     drawAddCat();
   }
 
-  /* ---------- 창고 선반: 실제 크기 (철제 앵글 선반 폭 120 · 깊이 45 · 높이 180cm, 5단) ---------- */
-  const RK = { W: 120, D: 45, H: 180, T: 3, CEIL: 220, PX: 2, SNAP: 2.5, GAP: 15 };
+  /* ---------- 창고 선반 3D: 철제 앵글 선반 폭 120 · 깊이 45 · 높이 180cm, 5단 × 3개 ---------- */
+  const RK = { W: 120, D: 45, H: 180, T: 3, CEIL: 230, SNAP: 2.5, GAP: 15 };
   const DEF_SHELF = [8, 50, 92, 134, 177];
-  let unlocked = false, drag = null;
+  let unlocked = false, adjRack = 0, store3d = null;
   const racksOf = () => { const m = my(); if (!Array.isArray(m.racks) || m.racks.length !== 3) m.racks = [0, 1, 2].map(() => DEF_SHELF.slice()); return m.racks; };
-  // 장비 하나를 선반에 놓는 모양: 가장 짧은 변을 높이로 눕히고, 긴 변을 폭으로
-  const lay = g => { const [h, d, w] = g.d.slice().sort((a, b) => a - b); return { w, d, h }; };
+  // 선반에 놓기: 가장 짧은 변을 높이로 눕히고, 바닥 면(가로×깊이)을 빈 칸에 맞춰요.
+  // 큰 장비부터 뒤쪽·왼쪽에 놓고, 남은 앞쪽·옆 빈 곳에 작은 장비를 넣어요. 자리가 없으면 다른 장비 위에 쌓아요.
   function layout(list) {
     const racks = racksOf(), copies = [];
-    list.forEach(g => { for (let k = 0; k < g.n; k++) copies.push({ g, ...lay(g) }); });
-    copies.sort((a, b) => b.h - a.h || b.w - a.w);
-    const shelves = racks.flatMap((ys, r) => ys.map((y, i) => ({ r, i, y: y + RK.T, clear: (i < ys.length - 1 ? ys[i + 1] : RK.CEIL) - y - RK.T, stacks: [], used: 0 })));
-    const floor = [];
+    list.forEach(g => { for (let k = 0; k < g.n; k++) { const [h, a, b] = g.d.slice().sort((x, y) => x - y); copies.push({ g, k, h, a, b }); } });
+    copies.sort((p, q) => q.h * q.a * q.b - p.h * p.a * p.b);
+    const shelves = racks.flatMap((ys, r) => ys.map((y, i) => ({ r, i, base: y + RK.T, top: i < ys.length - 1 ? ys[i + 1] : RK.CEIL, free: [{ x: 0, z: 0, w: RK.W, d: RK.D, y: 0 }] })));
+    const placed = [], floor = [];
+    const fit = (c, f) => { // 바닥 면 방향 두 가지 시도
+      for (const [w, d] of [[c.b, c.a], [c.a, c.b]]) {
+        const dd = Math.min(d, RK.D); // 깊이가 45cm보다 길면 앞으로 조금 튀어나오게
+        if (w <= f.w && dd <= f.d && (d <= RK.D || f.z === 0 && f.d === RK.D)) return { w, d: dd };
+      }
+      return null;
+    };
     for (const c of copies) {
-      let done = false;
-      for (const sh of shelves) { // 같은 칸의 다른 짐 위에 쌓기
-        const st = sh.stacks.find(st => c.w <= st.w + 2 && st.h + c.h <= sh.clear); if (st) { c.x = st.x; c.y = st.h; st.h += c.h; st.items.push(c); done = true; break; }
+      let ok = false;
+      for (const sh of shelves) {
+        const cands = sh.free.filter(f => sh.base + f.y + c.h <= sh.top).sort((p, q) => p.y - q.y || p.z - q.z || p.x - q.x);
+        for (const f of cands) {
+          const o = fit(c, f); if (!o) continue;
+          placed.push({ g: c.g, k: c.k, r: sh.r, x: f.x, y: sh.base + f.y, z: f.z, w: o.w, h: c.h, d: o.d });
+          sh.free.splice(sh.free.indexOf(f), 1);
+          if (f.w - o.w > 4) sh.free.push({ x: f.x + o.w + .5, z: f.z, w: f.w - o.w - .5, d: f.d, y: f.y });
+          if (f.d - o.d > 4) sh.free.push({ x: f.x, z: f.z + o.d, w: o.w, d: f.d - o.d, y: f.y });
+          sh.free.push({ x: f.x, z: f.z, w: o.w, d: o.d, y: f.y + c.h }); // 이 장비 위
+          ok = true; break;
+        }
+        if (ok) break;
       }
-      if (!done) for (const sh of shelves) { // 빈 자리에 새로 놓기
-        if (c.h <= sh.clear && sh.used + c.w <= RK.W - 4) { c.x = sh.used + 2; c.y = 0; sh.stacks.push({ x: c.x, w: c.w, h: c.h, items: [c] }); sh.used += c.w + 1; done = true; break; }
-      }
-      if (!done) floor.push(c);
+      if (!ok) floor.push(c);
     }
-    return { racks, shelves, floor };
+    return { racks, placed, floor };
   }
   function drawRoom(list) {
-    const P = RK.PX, { racks, shelves, floor } = layout(list);
-    const box = c => {
-      const cat = catOf(c.g.cat), col = '#' + cat.color.toString(16).padStart(6, '0');
-      return `<button class="gbox${c.g.id === pickId ? ' on' : ''}" data-gid="${esc(c.g.id)}" title="${esc(c.g.product)} ${c.g.d.join('×')}cm"
-        style="left:${c.x * P}px;bottom:${c.y * P}px;width:${c.w * P}px;height:${c.h * P}px;--c:${col}"><img src="${thumbOf(c.g)}" alt=""><span>${esc(c.g.product)}</span></button>`;
-    };
-    $('room').innerHTML = `<div class="roomScroll"><div class="roomIn" style="height:${RK.CEIL * P + 30}px">` + racks.map((ys, r) => `
-      <div class="rk${unlocked ? ' unlock' : ''}" data-r="${r}" style="width:${(RK.W + 8) * P}px;height:${RK.H * P}px">
-        <i class="post l"></i><i class="post r"></i>
-        ${ys.map((y, i) => {
-          const sh = shelves.find(s => s.r === r && s.i === i);
-          return `<div class="shelf" data-i="${i}" style="bottom:${y * P}px"><div class="board"></div>
-            <div class="load" style="bottom:${RK.T * P}px">${sh.stacks.flatMap(st => st.items).map(box).join('')}</div>
-            ${unlocked ? `<b class="grip" data-r="${r}" data-i="${i}">⇕ ${y}cm</b>` : `<small class="clr">${Math.round(sh.clear)}cm</small>`}</div>`;
-        }).join('')}
-        <p class="rkName">선반 ${r + 1}</p>
-      </div>`).join('') + `</div></div>
-      <p class="roomHint">옆으로 밀면 선반 2·3이 보여요 · 실제 크기 비율 (선반 폭 120cm)</p>
-      <div class="roomBar"><button id="rackLock" class="${unlocked ? 'on' : ''}">${unlocked ? '🔒 선반 높이 고정하기' : '🔓 선반 높이 조절하기'}</button>${unlocked ? '<button id="rackReset">처음 높이로</button>' : ''}</div>
-      ${unlocked ? '<p class="roomHint">⇕ 손잡이를 위아래로 끌어 2.5cm 단위로 옮긴 뒤 "고정"을 누르세요.</p>' : ''}
+    const { racks, placed, floor } = layout(list);
+    if (!$('storeView')) {
+      $('room').innerHTML = `<div id="storeView" class="storeView"></div><div id="roomUi"></div>`;
+    }
+    if (!store3d) { store3d = new StoreViewer($('storeView'), makeItemMesh); store3d.onPick = gid => { pickId = gid && gid !== pickId ? gid : null; drawStore(); }; }
+    for (const p of placed) { const it = toItem(p.g, p.k); it.base = [p.w / 10, p.h / 10, p.d / 10]; p.item = it; }
+    store3d.draw(racks, placed, pickId, unlocked);
+    const ys = racks[adjRack];
+    $('roomUi').innerHTML = `
+      <p class="roomHint">손가락으로 돌려 보고, 두 손가락으로 확대해요 · 장비를 누르면 아래에 정보가 나와요</p>
+      <div class="roomBar"><button data-rk="0">선반 1</button><button data-rk="1">선반 2</button><button data-rk="2">선반 3</button>
+        <button id="rackLock" class="${unlocked ? 'on' : ''}">${unlocked ? '🔒 고정' : '🔓 높이 조절'}</button></div>
+      ${unlocked ? `<div class="rkAdj"><b>선반 ${adjRack + 1} 높이 (바닥에서, 2.5cm 단위)</b>
+        ${ys.map((y, i) => `<div><span>${i + 1}단</span><button data-adj="${i}" data-dv="-1">▼</button><em>${y}cm</em><button data-adj="${i}" data-dv="1">▲</button></div>`).reverse().join('')}
+        <button id="rackReset">처음 높이로</button></div>` : ''}
       ${floor.length ? `<div class="roomFloor"><b>선반에 안 맞는 장비 ${floor.length}개 (바닥)</b><div>${floor.map(c => `<button class="fbox${c.g.id === pickId ? ' on' : ''}" data-gid="${esc(c.g.id)}"><img src="${thumbOf(c.g)}" alt="">${esc(c.g.product)}<small>${c.g.d.join('×')}</small></button>`).join('')}</div></div>`
         : list.length ? '' : '<p class="roomHint">선반이 비어 있어요. 아래에서 장비를 담아 보세요.</p>'}`;
   }
-  // 선반 끌기
-  root.addEventListener('pointerdown', e => {
-    const gp = e.target.closest('.grip'); if (!gp || !unlocked) return;
-    e.preventDefault();
-    drag = { r: +gp.dataset.r, i: +gp.dataset.i, y0: e.clientY, v0: racksOf()[+gp.dataset.r][+gp.dataset.i] };
-  });
-  addEventListener('pointermove', e => {
-    if (!drag) return;
-    const ys = racksOf()[drag.r], lo = drag.i ? ys[drag.i - 1] + RK.GAP : 3, hi = drag.i < ys.length - 1 ? ys[drag.i + 1] - RK.GAP : RK.H - 3;
-    let v = drag.v0 + (drag.y0 - e.clientY) / RK.PX;
-    v = Math.round(v / RK.SNAP) * RK.SNAP; v = Math.max(lo, Math.min(hi, v));
-    if (v !== ys[drag.i]) { ys[drag.i] = v; drawRoom(my().gear); }
-  });
-  addEventListener('pointerup', () => { if (drag) { drag = null; save(); } });
 
   const chips = (cur) => CATS.map(c => `<button data-cat="${c.id}" class="${c.id === cur ? 'on' : ''}">${esc(c.name)}</button>`).join('');
   function catalog(cat) {
@@ -277,8 +273,17 @@ export function initMyCamp(deps) {
       save(); drawStore(); return;
     }
     if (e.target.id === 'rackLock') { unlocked = !unlocked; if (!unlocked) { save(); toast('선반 높이를 고정했어요'); } drawRoom(my().gear); return; }
-    if (e.target.id === 'rackReset') { my().racks = [0, 1, 2].map(() => DEF_SHELF.slice()); drawRoom(my().gear); return; }
-    const sh = e.target.closest('.gbox[data-gid], .fbox[data-gid]');
+    if (e.target.id === 'rackReset') { racksOf()[adjRack] = DEF_SHELF.slice(); drawRoom(my().gear); return; }
+    const rk = e.target.closest('button[data-rk]');
+    if (rk) { adjRack = +rk.dataset.rk; store3d?.home(adjRack); drawRoom(my().gear); return; }
+    const adj = e.target.closest('button[data-adj]');
+    if (adj) {
+      const ys = racksOf()[adjRack], i = +adj.dataset.adj, v = ys[i] + RK.SNAP * +adj.dataset.dv;
+      const lo = i ? ys[i - 1] + RK.GAP : 3, hi = i < ys.length - 1 ? ys[i + 1] - RK.GAP : RK.H - 3;
+      if (v < lo || v > hi) { toast(v < lo ? '아래 칸과 15cm 이상 떨어져야 해요' : '위 칸과 15cm 이상 떨어져야 해요'); return; }
+      ys[i] = v; drawRoom(my().gear); return;
+    }
+    const sh = e.target.closest('.fbox[data-gid]');
     if (sh) { pickId = pickId === sh.dataset.gid ? null : sh.dataset.gid; drawStore(); return; }
     const ac = e.target.closest('#addCats button[data-cat]');
     if (ac) { addCat = ac.dataset.cat; drawAddCat(); return; }

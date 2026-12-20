@@ -562,3 +562,16 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .practiceGo{width:100%;margin:10px 0 4px}
 .practiceGo:disabled{opacity:.55;font-size:15px}
 .tripCat{margin:10px 0 6px;color:#E8B64C;font-size:13px}
+
+/* 나의 창고 3D */
+.room{background:none;padding:0}
+.storeView{height:400px;border-radius:16px;overflow:hidden;touch-action:none}
+.room .roomHint{color:#cfe0d5}
+.room .roomBar button[data-rk]{flex:1;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.rkAdj{margin:8px 0 0;background:rgba(255,255,255,.08);border-radius:12px;padding:10px;color:#e7f1ea}
+.rkAdj>b{display:block;font-size:13px;margin-bottom:6px;color:#ffe08a}
+.rkAdj div{display:flex;align-items:center;gap:8px;padding:3px 0}
+.rkAdj span{width:34px;font-weight:800}.rkAdj em{font-style:normal;min-width:64px;text-align:center;font-weight:800}
+.rkAdj div button{min-height:36px;width:44px;padding:0;border-radius:10px;background:#2c5440;color:#fff;border:2px solid #4f8a68;box-shadow:none}
+.rkAdj #rackReset{margin-top:6px;min-height:36px;padding:0 12px;border-radius:10px;background:rgba(0,0,0,.25);color:#fff;box-shadow:none}
+.room .roomFloor{background:rgba(255,255,255,.08)}.room .roomFloor b{color:#ffb4a8}
