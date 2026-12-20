@@ -1,10 +1,11 @@
 // 캠핑 3D 테트리스 - 게임 진행
-import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220k';
-import { playIntro } from './intro.js?v=1220k';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220k';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220k';
-import { wellsFor, wellsVol } from './pack.js?v=1220k';
-import { initMyCamp } from './mycamp.js?v=1220k';
+import { CARS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1220l';
+import { playIntro } from './intro.js?v=1220l';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1220l';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1220l';
+import { wellsFor, wellsVol } from './pack.js?v=1220l';
+import { initMyCamp } from './mycamp.js?v=1220l';
+import { initStory } from './story.js?v=1220l';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -714,6 +715,7 @@ function bind() {
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
   $('noticeBtn').onclick = showNotice;
+  story = initStory({ getBe: () => S.be, getProg: () => S.prog, toast });
   myCamp = initMyCamp({ CARS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast });
   $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
@@ -764,11 +766,12 @@ function bind() {
 }
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
 const TABS = ['setup', 'my', 'story', 'trend'];
-let myCamp = null;
+let myCamp = null, story = null;
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === id));
   const tab = TABS.includes(id);
   if (id === 'my') myCamp?.show();
+  if (id === 'story') story?.show();
   $('tabbar').hidden = !tab; document.body.classList.toggle('hasTabs', tab);
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   window.scrollTo(0, 0);

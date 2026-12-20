@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1220k">
+<link rel="stylesheet" href="css/style.css?v=1220l">
 </head>
 <body>
 
@@ -117,13 +117,11 @@
 </section>
 <section id="story" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>스토리</span></div></header>
-  <div class="soon">
-    <div class="soonIco">📖</div>
-    <h2>캠핑 짐싣기 이야기</h2>
-    <p>캠퍼들의 짐싣기 노하우와 캠핑 이야기를 모아 보는 공간이에요.</p>
-    <ul><li>차종별 짐싣기 꿀팁</li><li>캠퍼들의 실제 적재 사진과 후기</li><li>게임 수료자 명예의 전당</li></ul>
-    <span class="badge">준비 중</span>
-  </div>
+  <nav class="mySeg"><button data-k="gear" class="on">🛒 장비 리뷰</button><button data-k="site">⛺ 캠핑장 리뷰</button><button data-k="diary">📔 캠핑 일기</button></nav>
+  <button id="stWrite" class="big stWrite">＋ 장비 리뷰 쓰기</button>
+  <div id="stFormBox" class="myBox" hidden></div>
+  <div id="stList" class="stList"></div>
+  <p class="note">스토리는 내 계정에만 저장되는 나만의 기록이에요.</p>
 </section>
 <section id="trend" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div></header>
@@ -187,6 +185,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1220k"></script>
+<script type="module" src="js/main.js?v=1220l"></script>
 </body>
 </html>

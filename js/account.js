@@ -13,6 +13,18 @@ export const nextLevel = p => {
 export const unlocked = (p, l) => l === 1 || p.cleared.includes(l) || p.cleared.includes(l - 1);
 export const allCleared = p => p.cleared.length >= MAX_LEVEL;
 
+/* ---------- 사진 줄이기 ---------- */
+async function shrink(file, max, q) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    return cv;
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /* ---------- Claude 계정 (artifact db) ---------- */
 function cloudBackend() {
   if (!window.claude?.use) return null;
@@ -23,6 +35,7 @@ function cloudBackend() {
     const id = await user.id();
     if (!id) return null;
     ns = { db, ref: db.doc(`data/users/${id}/progress`) };
+    ns.stories = ns.ref.collection('stories');
     return ns;
   })().catch(() => null);
   return {
@@ -39,6 +52,21 @@ function cloudBackend() {
       throw new Error('기록을 불러오지 못했어요');
     },
     async save(p) { await ns.ref.set(JSON.parse(JSON.stringify(p))); },
+    // 스토리 (내 계정에만 비공개 저장)
+    stories: {
+      async list() { const q = await ns.stories.get(); return q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => b.at - a.at); },
+      async put(post) { const { id, ...body } = post; await ns.stories.doc(id).set(JSON.parse(JSON.stringify(body))); },
+      async del(id) { await ns.stories.doc(id).delete(); },
+      async canPhoto() { return !!(await window.claude.use('assets')); },
+      async photo(file) {
+        const assets = await window.claude.use('assets');
+        if (!assets) throw new Error('사진은 이 링크의 주인과 편집자만 올릴 수 있어요');
+        const cv = await shrink(file, 1600, .85);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
+        const a = await assets.upload(blob);
+        return { id: a.id, url: a.url || '/_blob/' + a.id };
+      },
+    },
   };
 }
 
@@ -77,6 +105,14 @@ function localBackend() {
     resume() { const n = LS.get('session', null); const a = n && LS.get('accounts', {})[n]; if (!a) return null; nick = n; return a.progress; },
     async save(p) { const acc = LS.get('accounts', {}); if (!acc[nick]) return; acc[nick].progress = p; LS.set('accounts', acc); },
     logout() { LS.del('session'); nick = null; },
+    // 스토리 (이 기기에만 저장, 사진은 작게 줄여서)
+    stories: {
+      async list() { return LS.get('stories_' + nick, []).sort((a, b) => b.at - a.at); },
+      async put(post) { const l = LS.get('stories_' + nick, []).filter(x => x.id !== post.id); l.push(post); if (!LS.set('stories_' + nick, l)) throw new Error('이 기기의 저장 공간이 가득 찼어요. 사진을 줄여 주세요.'); },
+      async del(id) { LS.set('stories_' + nick, LS.get('stories_' + nick, []).filter(x => x.id !== id)); },
+      async canPhoto() { return true; },
+      async photo(file) { const cv = await shrink(file, 720, .7); const u = cv.toDataURL('image/jpeg', .7); return { id: 'local', url: u }; },
+    },
   };
 }
 
