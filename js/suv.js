@@ -344,6 +344,82 @@ import * as THREE from '../vendor/three.module.min.js';
       wheelArchIn: 0.16, hasShelf: false,
       note: '전장 5,090mm의 8인승 대형 차체에 육각 대형 그릴, 날렵한 상단 DRL과 각진 후면 테일램프를 반영했습니다.',
       trunkNote: '실사 반영: 3열 3인승 벤치 시트와 2열 폴딩으로 확장되는 가족 캠핑용 대형 적재 공간.'
+    },
+    {
+      id: 'carnival',
+      brand: '기아',
+      name: '카니발 (KA4 PE)',
+      year: '2024~2026년형',
+      L: 5155, W: 1995, H: 1785, WB: 3090,
+      ground: 0.17, wheelR: 0.365, wheelW: 0.24,
+      frontOH: 0.96,
+      defaultColor: '#e5e7eb',
+      roofType: 'mpv',
+      rails: true, sunroof: 'dual',
+      frontStyle: 'sorento', rearStyle: 'carnival',
+      trunk: '대형 MPV (3열 싱킹)', seats: '7·9인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 3,
+      disp: '파노라믹 커브드 (ccNC)',
+      wheelArchIn: 0.15, hasShelf: false,
+      note: '전장 5,155mm의 대형 MPV 비례(짧은 후드·긴 캐빈)에 스타맵 시그니처 전·후면 램프와 듀얼 선루프를 구현했습니다.',
+      trunkNote: '실사 반영: 낮은 지상고의 넓은 MPV 테일게이트 개구부, 뒷바퀴 축 정렬 휠하우스 및 3열·2열 폴딩.'
+    },
+    {
+      id: 'tivoli',
+      brand: 'KG모빌리티',
+      name: '티볼리 (X170)',
+      year: '2024~2026년형',
+      L: 4225, W: 1810, H: 1615, WB: 2600,
+      ground: 0.17, wheelR: 0.34, wheelW: 0.215,
+      frontOH: 0.78,
+      defaultColor: '#b7bdc4',
+      roofType: 'compact',
+      rails: true, sunroof: 'none',
+      frontStyle: 'tivoli', rearStyle: 'tivoli',
+      trunk: '427 L', seats: '5인승',
+      has3rdRow: false, row2Cols: 2, row3Cols: 0,
+      disp: '9" 인포콘 + 10.25" 클러스터',
+      wheelArchIn: 0.18, hasShelf: false,
+      note: '컴팩트한 전장(4,225mm)의 소형 SUV 비례에 와이드 하단 범퍼 인테이크와 각진 리어램프를 반영했습니다.',
+      trunkNote: '실사 반영: 5인승 소형 SUV 구조(427L), 뒷바퀴 축 정렬 휠하우스와 2열 폴딩 확장.'
+    },
+    {
+      id: 'grandcherokee',
+      brand: '지프',
+      name: '그랜드 체로키 L',
+      year: '2024~2026년형 (수입)',
+      L: 5220, W: 1975, H: 1795, WB: 3090,
+      ground: 0.215, wheelR: 0.40, wheelW: 0.265,
+      frontOH: 0.96,
+      defaultColor: '#1f232b',
+      roofType: 'grandbox',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'grandcherokee', rearStyle: 'grandcherokee',
+      trunk: '490~2,390 L', seats: '6·7인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 2,
+      disp: '10.1" Uconnect 5',
+      wheelArchIn: 0.16, hasShelf: false,
+      note: '전장 5,220mm의 플래그십 3열 SUV로 슬림한 7슬롯 크롬 그릴과 수평형 LED 전·후면 램프를 구현했습니다.',
+      trunkNote: '실사 반영: 3열·2열 풀플랫 시 최대 2,390L 대형 적재 공간과 뒷바퀴 축 정렬 휠하우스.'
+    },
+    {
+      id: 'sienna',
+      brand: '토요타',
+      name: '시에나 하이브리드',
+      year: '2024~2026년형 (수입)',
+      L: 5175, W: 1995, H: 1775, WB: 3060,
+      ground: 0.165, wheelR: 0.365, wheelW: 0.235,
+      frontOH: 0.98,
+      defaultColor: '#4a535e',
+      roofType: 'mpv',
+      rails: true, sunroof: 'pano',
+      frontStyle: 'sienna', rearStyle: 'sienna',
+      trunk: '대형 하이브리드 MPV', seats: '7인승',
+      has3rdRow: true, row2Cols: 2, row3Cols: 3,
+      disp: '9" 터치스크린 + 2열 모니터',
+      wheelArchIn: 0.15, hasShelf: false,
+      note: '전장 5,175mm의 일본 수입 대형 MPV 비례에 대형 사다리꼴 하단 그릴과 날렵한 부메랑형 리어램프를 반영했습니다.',
+      trunkNote: '실사 반영: 7인승 패밀리 캠핑용 MPV 적재 구조, 뒷바퀴 축 정렬 휠하우스와 3열·2열 폴딩.'
     }
   ];
 
@@ -410,6 +486,23 @@ export function buildBodyPoints(v) {
     const beltY = g + (H - g) * 0.56;
     const hoodFrontY = g + (H - g) * (v.roofType === 'fastback' ? 0.36 : v.roofType === 'coupe' ? 0.43 : 0.48);
 
+    if (v.roofType === 'mpv') {
+      const hZ = -hL + 0.16;
+      const midZ = -hL + 0.03;
+      const mpvHoodY = g + (H - g) * 0.41;
+      return {
+        body: [
+          [-hL, g, 0.05], [hL, g, 0.05], [hL, mpvHoodY, 0.06], [hL - 0.10, beltY - 0.08, 0.09],
+          [hL - 0.78, beltY - 0.02, 0.11], [hL - 1.38, H, 0.12],
+          [hZ, H, 0.08], [midZ, beltY + 0.03, 0.06], [-hL, g + 0.28, 0.05], [-hL, g + 0.10, 0.05]
+        ],
+        glass: [
+          [midZ + 0.16, beltY + 0.03, 0.04], [hL - 0.80, beltY + 0.02, 0.04],
+          [hL - 1.36, H - 0.07, 0.05], [hZ + 0.14, H - 0.07, 0.05]
+        ],
+        hingeZ: hZ, hingeY: H, winBotZ: midZ, winBotY: beltY + 0.03, bumpZ: -hL, bumpY: g + 0.28, openAngle: 1.46
+      };
+    }
     if (v.roofType === 'boxy' || v.roofType === 'grandbox') {
       const hZ = -hL + (v.roofType === 'boxy' ? 0.14 : 0.18);
       const midZ = -hL + 0.03;
@@ -1014,6 +1107,47 @@ export function buildSuv(v, opt = {}) {
         hl.position.set(s * (hW - 0.22), fY + 0.15, fz);
         carRoot.add(hl);
       });
+    } else if (v.frontStyle === 'tivoli') {
+      // Compact slim upper grille + wide rugged lower intake + angled LED headlamps
+      const upBar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.50, 0.065, 0.024), trimMat);
+      upBar.position.set(0, fY + 0.14, fz - 0.004);
+      carRoot.add(upBar);
+      const lowIntake = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.16, 0.026), trimMat);
+      lowIntake.position.set(0, fY - 0.02, fz - 0.006);
+      carRoot.add(lowIntake);
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.058, 0.024), ledFrontMat);
+        hl.position.set(s * (hW - 0.22), fY + 0.14, fz);
+        carRoot.add(hl);
+      });
+    } else if (v.frontStyle === 'grandcherokee') {
+      // Luxury slim 7-slot chrome Jeep grille + sleek horizontal LED headlamps
+      const gBack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.56, 0.16, 0.026), trimMat);
+      gBack.position.set(0, fY + 0.13, fz - 0.006);
+      carRoot.add(gBack);
+      for (let i = -3; i <= 3; i++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.125, 0.032), chromeMat);
+        slot.position.set(i * 0.135, fY + 0.13, fz - 0.001);
+        carRoot.add(slot);
+      }
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.042, 0.024), ledFrontMat);
+        hl.position.set(s * (hW - 0.22), fY + 0.14, fz);
+        carRoot.add(hl);
+      });
+    } else if (v.frontStyle === 'sienna') {
+      // Toyota wide lower trapezoidal grille + swept-back LED headlamps with upper chrome wing
+      const lowG = new THREE.Mesh(new THREE.BoxGeometry(W * 0.68, 0.24, 0.026), trimMat);
+      lowG.position.set(0, fY - 0.02, fz - 0.006);
+      carRoot.add(lowG);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.72, 0.028, 0.028), chromeMat);
+      wing.position.set(0, fY + 0.16, fz - 0.001);
+      carRoot.add(wing);
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.046, 0.024), ledFrontMat);
+        hl.position.set(s * (hW - 0.22), fY + 0.16, fz);
+        carRoot.add(hl);
+      });
     }
 
     const plateF = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.105, 0.015), chromeMat);
@@ -1318,6 +1452,43 @@ export function buildSuv(v, opt = {}) {
         const wing = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.32, 0.068, 0.024), ledRearMat);
         wing.position.set(sd * (doorW * 0.31), rLampY, rLampZ);
         lGroup.add(wing);
+      });
+    } else if (v.rearStyle === 'carnival') {
+      // KA4 PE Starmap full-width horizontal LED bar + vertical outer drop bars
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.94, 0.038, 0.022), ledRearMat);
+      bar.position.set(0, rLampY, rLampZ);
+      lGroup.add(bar);
+      [-1, 1].forEach(sd => {
+        const drop = new THREE.Mesh(new THREE.BoxGeometry(0.052, lLen * 0.38, 0.024), ledRearMat);
+        drop.position.set(sd * (doorW * 0.44), rLampY - lLen * 0.16, rLampZ);
+        lGroup.add(drop);
+      });
+    } else if (v.rearStyle === 'tivoli') {
+      // Compact boxy twin-block LED taillights
+      [-1, 1].forEach(sd => {
+        const blk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.026), ledRearMat);
+        blk.position.set(sd * (doorW * 0.36), rLampY, rLampZ);
+        lGroup.add(blk);
+      });
+    } else if (v.rearStyle === 'grandcherokee') {
+      // Sleek full-width dark trim with crisp horizontal LED tail lamps
+      const trimB = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.92, 0.075, 0.020), trimMat);
+      trimB.position.set(0, rLampY, rLampZ + 0.002);
+      lGroup.add(trimB);
+      [-1, 1].forEach(sd => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.30, 0.044, 0.024), ledRearMat);
+        lamp.position.set(sd * (doorW * 0.30), rLampY, rLampZ - 0.002);
+        lGroup.add(lamp);
+      });
+    } else if (v.rearStyle === 'sienna') {
+      // Sculpted boomerang horizontal LED taillights with outer vertical flick
+      [-1, 1].forEach(sd => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.36, 0.058, 0.024), ledRearMat);
+        wing.position.set(sd * (doorW * 0.28), rLampY, rLampZ);
+        lGroup.add(wing);
+        const flick = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.024), trimMat);
+        flick.position.set(sd * (doorW * 0.45), rLampY - 0.07, rLampZ);
+        lGroup.add(flick);
       });
     } else {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.92, 0.042, 0.022), ledRearMat);
