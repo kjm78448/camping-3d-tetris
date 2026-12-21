@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv, cargoOf } from './suv.js?v=1221b';
+import { buildSuv, cargoOf } from './suv.js?v=1221d';
 
 function label(text, color) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;

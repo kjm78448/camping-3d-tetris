@@ -1,8 +1,8 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1221b';
-import { CarViewer } from './carview.js?v=1221b';
-import { StoreViewer } from './storeview.js?v=1221b';
+import { cells, carDims, autoPack } from './pack.js?v=1221d';
+import { CarViewer } from './carview.js?v=1221d';
+import { StoreViewer } from './storeview.js?v=1221d';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -111,6 +111,7 @@ export function initMyCamp(deps) {
       $('room').innerHTML = `<div id="storeView" class="storeView"></div><div id="roomUi"></div>`;
     }
     if (!store3d) { store3d = new StoreViewer($('storeView'), makeItemMesh); store3d.onPick = gid => { pickId = gid && gid !== pickId ? gid : null; drawStore(); };
+      store3d.onRack = r => { adjRack = r; store3d.home(r); drawRoom(my().gear); };
       store3d.onShelf = (r, i, y) => { racksOf()[r][i] = y; drawRoom(my().gear); }; }
     for (const p of placed) { const it = toItem(p.g, p.k); it.base = [p.w / 10, p.h / 10, p.d / 10]; p.item = it; }
     store3d.draw(racks, placed, pickId, unlocked);

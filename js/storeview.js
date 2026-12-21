@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 
-export const RACK = { W: 120, D: 45, H: 180, T: 3, GAPX: 90 };
+export const RACK = { W: 120, D: 45, H: 180, T: 3, GAPX: 12 };
 
 export class StoreViewer {
   constructor(el, makeMesh) {
@@ -58,7 +58,7 @@ export class StoreViewer {
     const end = e => {
       if (this.drag) { const d = this.drag; this.drag = null; this.controls.enabled = true; this.onShelf?.(d.r, d.i, d.y); down = null; return; }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-      down = null; const gid = this.pick(e.clientX, e.clientY); this.onPick?.(gid);
+      down = null; const gid = this.pick(e.clientX, e.clientY); if (gid !== undefined) this.onPick?.(gid);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (this.drag) end({}); });
   }
@@ -66,15 +66,24 @@ export class StoreViewer {
   home(rack = this.rack) {
     this.rack = rack;
     const x = this.rackX(rack), a = this.camera.aspect || 1, t = Math.tan(this.camera.fov * Math.PI / 360);
-    const dist = Math.max((RACK.W / 10 + 1.2) / 2 / (t * a), 21.5 / 2 / t) + RACK.D / 20;
+    const dist = Math.max((RACK.W / 10 + 3.6) / 2 / (t * a), 21.5 / 2 / t) + RACK.D / 20;
     this.controls.target.set(x, 10.2, -RACK.D / 20);
-    this.camera.position.set(x, 11.5, -RACK.D / 20 + dist); this.controls.update();
+    this.camera.position.set(x, 11.5, -RACK.D / 20 + dist); this.controls.update(); this.fade();
+  }
+  // 지금 보는 선반만 또렷하게, 옆 선반은 흐릿하게
+  fade() {
+    for (const o of this.root.children) {
+      const r = o.userData.r; if (r == null) continue; const on = r === this.rack;
+      o.traverse(m => { if (m.isSprite) { m.visible = on && this.unlocked; return; }
+        if (!m.material || m.material.visible === false) return;
+        for (const mt of [].concat(m.material)) { mt.transparent = !on; mt.opacity = on ? 1 : .4; mt.depthWrite = on; } });
+    }
   }
   limits(r, i) { const ys = this.racks[r]; return { lo: i ? ys[i - 1] + 15 : 3, hi: i < ys.length - 1 ? ys[i + 1] - 15 : RACK.H - 3 }; }
   ndc(cx, cy) { const b = this.renderer.domElement.getBoundingClientRect(); return new THREE.Vector2((cx - b.left) / b.width * 2 - 1, -(cy - b.top) / b.height * 2 + 1); }
   hitBoard(cx, cy) {
     this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
-    const hit = this.ray.intersectObjects(this.boards.flat().flatMap(b => [b.board, b.lip, b.grip]), false)[0];
+    const hit = this.ray.intersectObjects((this.boards[this.rack] || []).flatMap(b => [b.board, b.lip, b.grip]), false)[0];
     return hit ? hit.object.userData.shelf : null;
   }
   rayPoint(cx, cy) { // 선반 앞면(z=0) 평면 위의 점
@@ -93,24 +102,34 @@ export class StoreViewer {
   }
   pick(cx, cy) {
     this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
-    const hit = this.ray.intersectObjects(this.items, true)[0];
-    let o = hit?.object; while (o && !o.userData.gid) o = o.parent;
+    const hits = this.ray.intersectObjects(this.root.children.filter(o => !o.isLineSegments), true);
+    const rackOf = o => { while (o && o.userData.r == null) o = o.parent; return o?.userData.r; };
+    // 흐릿한 옆 선반을 누르면 그 선반으로
+    const side = hits.find(h => rackOf(h.object) != null && rackOf(h.object) !== this.rack);
+    const mine = hits.find(h => h.object.visible !== false && h.object.material?.visible !== false && rackOf(h.object) === this.rack);
+    if (side && (!mine || side.distance < mine.distance)) { this.onRack?.(rackOf(side.object)); return undefined; }
+    let o = mine?.object; while (o && !o.userData.gid) o = o.parent;
     return o?.userData.gid || null;
   }
+
   // racks: [[선반 높이 cm ×5] ×3], placed: [{ g, item, r, x, y, z, w, h, d }] (cm, 선반 왼쪽-뒤 기준)
   draw(racks, placed, pickId, unlocked) {
     const R = this.root; R.clear(); this.items = []; this.racks = racks.map(y => y.slice()); this.unlocked = unlocked; this.boards = [];
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .55, metalness: .6 });
-    const light = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: .6, metalness: .3 }); // 뒤쪽 기둥은 연하게
-    const board = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .7, metalness: .35 });
-    const boardHi = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: .6, metalness: .2 });
+    const dark0 = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .55, metalness: .6 });
+    const light0 = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: .6, metalness: .3 }); // 뒤쪽 기둥은 연하게
+    const board0 = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .7, metalness: .35 });
+    const boardHi0 = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: .6, metalness: .2 });
     const W = RACK.W / 10, D = RACK.D / 10, H = RACK.H / 10, P = .32;
     racks.forEach((ys, r) => {
-      const g = new THREE.Group(); g.position.x = this.rackX(r); R.add(g);
+      const g = new THREE.Group(); g.position.x = this.rackX(r); g.userData.r = r; R.add(g);
+      const [dark, light, board, boardHi] = [dark0, light0, board0, boardHi0].map(m => m.clone());
       for (const [sx, sz, mat] of [[-1, 1, dark], [1, 1, dark], [-1, -1, light], [1, -1, light]]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(P, H, P), mat);
         post.position.set(sx * (W / 2 + P / 2), H / 2, sz * (D / 2 - P / 2) - D / 2); post.castShadow = true; g.add(post);
       }
+      // 옆 선반을 눌러 넘어가기 위한 투명 영역
+      const zone = new THREE.Mesh(new THREE.BoxGeometry(W + P * 2, H, D), new THREE.MeshBasicMaterial({ visible: false }));
+      zone.position.set(0, H / 2, -D / 2); g.add(zone);
       this.boards[r] = ys.map((y, i) => {
         const shelf = { r, i, y };
         const b = new THREE.Mesh(new THREE.BoxGeometry(W + P * 2, RACK.T / 10, D), unlocked ? boardHi : board);
@@ -131,9 +150,11 @@ export class StoreViewer {
       const m = this.makeMesh(p.item);
       m.position.set(this.rackX(p.r) - W / 2 + (p.x + p.w / 2) / 10, (p.y + p.h / 2) / 10, -D + (p.z + p.d / 2) / 10);
       m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      m.userData.gid = p.g.id; R.add(m); this.items.push(m);
-      if (p.g.id === pickId) { const bh = new THREE.BoxHelper(m, 0xffc400); R.add(bh); }
+      m.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(x => x.clone()) : o.material.clone(); });
+      m.userData.gid = p.g.id; m.userData.r = p.r; R.add(m); this.items.push(m);
+      if (p.g.id === pickId) { const bh = new THREE.BoxHelper(m, 0xffc400); bh.userData.r = p.r; R.add(bh); }
     }
+    this.fade();
   }
 }
 
