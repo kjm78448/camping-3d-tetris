@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1221a';
-import { playIntro } from './intro.js?v=1221a';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1221a';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1221a';
-import { wellsFor, wellsVolOf } from './pack.js?v=1221a';
-import { initMyCamp } from './mycamp.js?v=1221a';
-import { initStory } from './story.js?v=1221a';
-import { initTrend } from './trend.js?v=1221a';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1221b';
+import { playIntro } from './intro.js?v=1221b';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1221b';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1221b';
+import { wellsFor, wellsVolOf } from './pack.js?v=1221b';
+import { initMyCamp } from './mycamp.js?v=1221b';
+import { initStory } from './story.js?v=1221b';
+import { initTrend } from './trend.js?v=1221b';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];

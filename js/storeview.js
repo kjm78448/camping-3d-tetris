@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 
-export const RACK = { W: 120, D: 45, H: 180, T: 3, GAPX: 25 };
+export const RACK = { W: 120, D: 45, H: 180, T: 3, GAPX: 90 };
 
 export class StoreViewer {
   constructor(el, makeMesh) {
@@ -29,40 +29,77 @@ export class StoreViewer {
     wall.position.set(0, 13, -RACK.D / 10 - 1.2); wall.receiveShadow = true; sc.add(wall);
     this.camera = new THREE.PerspectiveCamera(38, 1, .5, 300);
     const c = this.controls = new OrbitControls(this.camera, r.domElement);
-    Object.assign(c, { enableDamping: true, minDistance: 12, maxDistance: 70, maxPolarAngle: 1.52, minAzimuthAngle: -1.1, maxAzimuthAngle: 1.1, screenSpacePanning: true });
-    this.home();
+    // 살짝만 돌려 볼 수 있게 (확대·이동 없음)
+    Object.assign(c, { enableDamping: true, enableZoom: false, enablePan: false, minAzimuthAngle: -.35, maxAzimuthAngle: .35, minPolarAngle: 1.15, maxPolarAngle: 1.62 });
+    this.rack = 0;
     this.root = new THREE.Group(); sc.add(this.root);
     this.ray = new THREE.Raycaster(); this.items = [];
     new ResizeObserver(() => this.resize()).observe(el); this.resize();
+    this.boards = [];
     const loop = () => { requestAnimationFrame(loop); if (!this.el.offsetParent) return; this.controls.update(); r.render(sc, this.camera); };
     requestAnimationFrame(loop);
-    // 누르기 (끌기와 구분)
+    // 누르기 (끌기와 구분). 높이 조절 중에는 선반 앞쪽 가로바를 잡고 위아래로 끌어요.
     let down = null;
-    r.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-    r.domElement.addEventListener('pointerup', e => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-      const gid = this.pick(e.clientX, e.clientY); this.onPick?.(gid);
+    el.addEventListener('pointerdown', e => {
+      down = [e.clientX, e.clientY];
+      if (!this.unlocked) return;
+      const b = this.hitBoard(e.clientX, e.clientY); if (!b) return;
+      e.stopPropagation(); e.preventDefault();
+      this.controls.enabled = false;
+      this.drag = { ...b, y: b.y }; el.setPointerCapture?.(e.pointerId);
+    }, true);
+    el.addEventListener('pointermove', e => {
+      if (!this.drag) return;
+      const p = this.rayPoint(e.clientX, e.clientY, this.rackX(this.drag.r)); if (!p) return;
+      const { lo, hi } = this.limits(this.drag.r, this.drag.i);
+      const v = Math.max(lo, Math.min(hi, Math.round(p.y * 10 / 2.5) * 2.5));
+      if (v !== this.drag.y) { this.drag.y = v; this.moveBoard(this.drag.r, this.drag.i, v); }
     });
+    const end = e => {
+      if (this.drag) { const d = this.drag; this.drag = null; this.controls.enabled = true; this.onShelf?.(d.r, d.i, d.y); down = null; return; }
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      down = null; const gid = this.pick(e.clientX, e.clientY); this.onPick?.(gid);
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (this.drag) end({}); });
   }
-  home(rack = 0) {
-    const x = this.rackX(rack);
-    this.camera.position.set(x + 2, 15, 39); this.controls.target.set(x, 9.4, -1.5); this.controls.update();
+  // 선반 하나가 화면 폭에 딱 맞게 정면에서
+  home(rack = this.rack) {
+    this.rack = rack;
+    const x = this.rackX(rack), a = this.camera.aspect || 1, t = Math.tan(this.camera.fov * Math.PI / 360);
+    const dist = Math.max((RACK.W / 10 + 1.2) / 2 / (t * a), 21.5 / 2 / t) + RACK.D / 20;
+    this.controls.target.set(x, 10.2, -RACK.D / 20);
+    this.camera.position.set(x, 11.5, -RACK.D / 20 + dist); this.controls.update();
+  }
+  limits(r, i) { const ys = this.racks[r]; return { lo: i ? ys[i - 1] + 15 : 3, hi: i < ys.length - 1 ? ys[i + 1] - 15 : RACK.H - 3 }; }
+  ndc(cx, cy) { const b = this.renderer.domElement.getBoundingClientRect(); return new THREE.Vector2((cx - b.left) / b.width * 2 - 1, -(cy - b.top) / b.height * 2 + 1); }
+  hitBoard(cx, cy) {
+    this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
+    const hit = this.ray.intersectObjects(this.boards.flat().flatMap(b => [b.board, b.lip, b.grip]), false)[0];
+    return hit ? hit.object.userData.shelf : null;
+  }
+  rayPoint(cx, cy) { // 선반 앞면(z=0) 평면 위의 점
+    this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
+    return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Vector3());
+  }
+  moveBoard(r, i, y) {
+    const b = this.boards[r][i]; this.racks[r][i] = y;
+    b.board.position.y = y / 10 + RACK.T / 20; b.lip.position.y = y / 10 + .05; b.grip.position.y = y / 10 + .05;
+    b.tag.position.y = y / 10 + .9; b.setText(`${y}cm`);
   }
   rackX(r) { return (r - 1) * (RACK.W + RACK.GAPX) / 10; }
   resize() {
     const w = this.el.clientWidth || 300, h = this.el.clientHeight || 300;
-    this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.home();
   }
   pick(cx, cy) {
-    const b = this.renderer.domElement.getBoundingClientRect();
-    this.ray.setFromCamera(new THREE.Vector2((cx - b.left) / b.width * 2 - 1, -(cy - b.top) / b.height * 2 + 1), this.camera);
+    this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
     const hit = this.ray.intersectObjects(this.items, true)[0];
     let o = hit?.object; while (o && !o.userData.gid) o = o.parent;
     return o?.userData.gid || null;
   }
   // racks: [[선반 높이 cm ×5] ×3], placed: [{ g, item, r, x, y, z, w, h, d }] (cm, 선반 왼쪽-뒤 기준)
   draw(racks, placed, pickId, unlocked) {
-    const R = this.root; R.clear(); this.items = [];
+    const R = this.root; R.clear(); this.items = []; this.racks = racks.map(y => y.slice()); this.unlocked = unlocked; this.boards = [];
     const dark = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .55, metalness: .6 });
     const light = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: .6, metalness: .3 }); // 뒤쪽 기둥은 연하게
     const board = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: .7, metalness: .35 });
@@ -74,17 +111,21 @@ export class StoreViewer {
         const post = new THREE.Mesh(new THREE.BoxGeometry(P, H, P), mat);
         post.position.set(sx * (W / 2 + P / 2), H / 2, sz * (D / 2 - P / 2) - D / 2); post.castShadow = true; g.add(post);
       }
-      ys.forEach((y, i) => {
+      this.boards[r] = ys.map((y, i) => {
+        const shelf = { r, i, y };
         const b = new THREE.Mesh(new THREE.BoxGeometry(W + P * 2, RACK.T / 10, D), unlocked ? boardHi : board);
         b.position.set(0, y / 10 + RACK.T / 20, -D / 2); b.castShadow = b.receiveShadow = true; g.add(b);
-        // 앞쪽 앵글 테두리
+        // 앞쪽 앵글 가로바
         const lip = new THREE.Mesh(new THREE.BoxGeometry(W + P * 2, .35, .12), dark);
         lip.position.set(0, y / 10 + .05, .06); g.add(lip);
-        if (unlocked) {
-          const tag = label(`${i + 1}단 ${y}cm`); tag.position.set(-W / 2 - 1.6, y / 10 + .3, .2); g.add(tag);
-        }
+        // 잡기 쉬운 투명 손잡이 영역
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(W, 1.6, .6), new THREE.MeshBasicMaterial({ visible: false }));
+        grip.position.set(0, y / 10 + .05, .3); g.add(grip);
+        b.userData.shelf = lip.userData.shelf = grip.userData.shelf = shelf;
+        const tag = label(`${y}cm`); tag.position.set(0, y / 10 + .9, .4); tag.visible = unlocked; g.add(tag);
+        return { board: b, lip, grip, tag, setText: t => tag.userData.set(t) };
       });
-      const nm = label(`선반 ${r + 1}`, '#1F3D2B'); nm.position.set(0, -.2, 1.4); nm.scale.multiplyScalar(1.2); g.add(nm);
+
     });
     for (const p of placed) {
       const m = this.makeMesh(p.item);
@@ -98,9 +139,10 @@ export class StoreViewer {
 
 function label(text, color = '#ff7a1a') {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const x = c.getContext('2d');
-  x.fillStyle = color; x.beginPath(); x.roundRect(2, 6, 252, 52, 26); x.fill();
-  x.fillStyle = '#fff'; x.font = 'bold 30px "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
-  sp.scale.set(3.2, .8, 1); sp.renderOrder = 9; return sp;
+  const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c);
+  const set = t => { x.clearRect(0, 0, 256, 64); x.fillStyle = color; x.beginPath(); x.roundRect(2, 6, 252, 52, 26); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 34px "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⇕ ' + t, 128, 33); tex.needsUpdate = true; };
+  set(text);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  sp.scale.set(2.6, .65, 1); sp.renderOrder = 9; sp.userData.set = set; return sp;
 }

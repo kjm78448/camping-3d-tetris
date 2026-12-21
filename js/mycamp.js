@@ -1,8 +1,8 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1221a';
-import { CarViewer } from './carview.js?v=1221a';
-import { StoreViewer } from './storeview.js?v=1221a';
+import { cells, carDims, autoPack } from './pack.js?v=1221b';
+import { CarViewer } from './carview.js?v=1221b';
+import { StoreViewer } from './storeview.js?v=1221b';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -110,17 +110,15 @@ export function initMyCamp(deps) {
     if (!$('storeView')) {
       $('room').innerHTML = `<div id="storeView" class="storeView"></div><div id="roomUi"></div>`;
     }
-    if (!store3d) { store3d = new StoreViewer($('storeView'), makeItemMesh); store3d.onPick = gid => { pickId = gid && gid !== pickId ? gid : null; drawStore(); }; }
+    if (!store3d) { store3d = new StoreViewer($('storeView'), makeItemMesh); store3d.onPick = gid => { pickId = gid && gid !== pickId ? gid : null; drawStore(); };
+      store3d.onShelf = (r, i, y) => { racksOf()[r][i] = y; drawRoom(my().gear); }; }
     for (const p of placed) { const it = toItem(p.g, p.k); it.base = [p.w / 10, p.h / 10, p.d / 10]; p.item = it; }
     store3d.draw(racks, placed, pickId, unlocked);
     const ys = racks[adjRack];
     $('roomUi').innerHTML = `
-      <p class="roomHint">손가락으로 돌려 보고, 두 손가락으로 확대해요 · 장비를 누르면 아래에 정보가 나와요</p>
-      <div class="roomBar"><button data-rk="0">선반 1</button><button data-rk="1">선반 2</button><button data-rk="2">선반 3</button>
+      <div class="roomBar"><button data-rk="0" class="${adjRack === 0 ? 'cur' : ''}">선반 1</button><button data-rk="1" class="${adjRack === 1 ? 'cur' : ''}">선반 2</button><button data-rk="2" class="${adjRack === 2 ? 'cur' : ''}">선반 3</button>
         <button id="rackLock" class="${unlocked ? 'on' : ''}">${unlocked ? '🔒 고정' : '🔓 높이 조절'}</button></div>
-      ${unlocked ? `<div class="rkAdj"><b>선반 ${adjRack + 1} 높이 (바닥에서, 2.5cm 단위)</b>
-        ${ys.map((y, i) => `<div><span>${i + 1}단</span><button data-adj="${i}" data-dv="-1">▼</button><em>${y}cm</em><button data-adj="${i}" data-dv="1">▲</button></div>`).reverse().join('')}
-        <button id="rackReset">처음 높이로</button></div>` : ''}
+      <p class="roomHint">${unlocked ? '선반 앞쪽 가로바를 잡고 위아래로 끌면 2.5cm씩 움직여요. 다 되면 "고정"을 누르세요. <button id="rackReset" class="linkBtn">처음 높이로</button>' : '장비를 누르면 아래에 정보가 나와요'}</p>
       ${floor.length ? `<div class="roomFloor"><b>선반에 안 맞는 장비 ${floor.length}개 (바닥)</b><div>${floor.map(c => `<button class="fbox${c.g.id === pickId ? ' on' : ''}" data-gid="${esc(c.g.id)}"><img src="${thumbOf(c.g)}" alt="">${esc(c.g.product)}<small>${c.g.d.join('×')}</small></button>`).join('')}</div></div>`
         : list.length ? '' : '<p class="roomHint">선반이 비어 있어요. 아래에서 장비를 담아 보세요.</p>'}`;
   }

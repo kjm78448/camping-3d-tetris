@@ -575,3 +575,10 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .rkAdj div button{min-height:36px;width:44px;padding:0;border-radius:10px;background:#2c5440;color:#fff;border:2px solid #4f8a68;box-shadow:none}
 .rkAdj #rackReset{margin-top:6px;min-height:36px;padding:0 12px;border-radius:10px;background:rgba(0,0,0,.25);color:#fff;box-shadow:none}
 .room .roomFloor{background:rgba(255,255,255,.08)}.room .roomFloor b{color:#ffb4a8}
+
+.meStats.inline{gap:6px;margin-bottom:8px}
+.meStats.inline div{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:6px 4px}
+.meStats.inline small{display:inline;font-size:12px}.meStats.inline b{font-size:16px}
+.storeView{height:440px}
+.room .roomBar button.cur{background:rgba(232,182,76,.3);border-color:var(--gold)}
+.linkBtn{background:none;border:0;box-shadow:none;color:#ffe08a;text-decoration:underline;min-height:0;padding:0 4px;font-size:12.5px}
