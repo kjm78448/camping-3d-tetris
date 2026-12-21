@@ -57,6 +57,14 @@ export class StoreViewer {
     });
     const end = e => {
       if (this.drag) { const d = this.drag; this.drag = null; this.controls.enabled = true; this.onShelf?.(d.r, d.i, d.y); down = null; return; }
+      // 좌우로 크게 밀면 옆 선반으로
+      if (down && !this.unlocked && e.clientX != null) {
+        const dx = e.clientX - down[0], dy = e.clientY - down[1];
+        if (Math.abs(dx) > Math.min(90, this.el.clientWidth * .25) && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          down = null; const r = Math.max(0, Math.min(2, this.rack + (dx < 0 ? 1 : -1)));
+          if (r !== this.rack) this.onRack?.(r); else this.home(); return;
+        }
+      }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
       down = null; const gid = this.pick(e.clientX, e.clientY); if (gid !== undefined) this.onPick?.(gid);
     };

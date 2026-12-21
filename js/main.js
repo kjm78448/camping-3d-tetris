@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1222a';
-import { playIntro } from './intro.js?v=1222a';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222a';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222a';
-import { wellsFor, wellsVolOf } from './pack.js?v=1222a';
-import { initMyCamp } from './mycamp.js?v=1222a';
-import { initStory } from './story.js?v=1222a';
-import { initTrend } from './trend.js?v=1222a';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1222b';
+import { playIntro } from './intro.js?v=1222b';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222b';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222b';
+import { wellsFor, wellsVolOf } from './pack.js?v=1222b';
+import { initMyCamp } from './mycamp.js?v=1222b';
+import { initStory } from './story.js?v=1222b';
+import { initTrend } from './trend.js?v=1222b';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -817,6 +817,32 @@ function showScreen(id, fromNav) {
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
   window.scrollTo(0, 0);
 }
+
+/* ---------- 좌우로 크게 밀면 옆 페이지로 ---------- */
+// 3D 화면(canvas), 입력칸, 가로로 스크롤되는 줄 안에서 민 것은 그쪽 동작이 먼저라 건너뛰어요.
+function hScroller(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const ox = getComputedStyle(n).overflowX;
+    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
+  }
+  return false;
+}
+let swipe0 = null;
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  swipe0 = e.touches.length === 1 && !e.target.closest('canvas, input, textarea, select, [data-noswipe]') && !hScroller(e.target)
+    ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swipe0) return; const s0 = swipe0; swipe0 = null;
+  const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+  if (Math.abs(dx) < Math.min(110, innerWidth * .28) || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - s0.at > 700) return;
+  if ($('tabbar').hidden || !$('modal').hidden || S.spinning) return;
+  const cur = TABS.find(id => $(id)?.classList.contains('on')); if (!cur) return;
+  const next = TABS[TABS.indexOf(cur) + (dx < 0 ? 1 : -1)]; if (!next) return;
+  showScreen(next);
+  const el = $(next); el.classList.remove('slideL', 'slideR'); void el.offsetWidth; el.classList.add(dx < 0 ? 'slideL' : 'slideR');
+}, { passive: true });
 
 /* ---------- 폰 뒤로 가기: 열린 창 닫기 → 이전 화면 ---------- */
 // 슬롯 화면(setup)이 맨 바닥이에요. 다른 탭·게임 화면·창을 열 때마다 기록을 하나씩 쌓고,

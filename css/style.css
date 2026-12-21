@@ -583,3 +583,9 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .room .roomBar button.cur{background:rgba(232,182,76,.3);border-color:var(--gold)}
 .linkBtn{background:none;border:0;box-shadow:none;color:#ffe08a;text-decoration:underline;min-height:0;padding:0 4px;font-size:12.5px}
 .roomBar button{white-space:nowrap;padding-left:6px;padding-right:6px}
+
+/* 좌우로 밀어 페이지 넘기기 */
+@keyframes slideL{from{transform:translateX(38%);opacity:.2}to{transform:none;opacity:1}}
+@keyframes slideR{from{transform:translateX(-38%);opacity:.2}to{transform:none;opacity:1}}
+.screen.slideL{animation:slideL .28s ease-out}
+.screen.slideR{animation:slideR .28s ease-out}
