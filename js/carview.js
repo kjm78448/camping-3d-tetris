@@ -2,18 +2,25 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv, cargoOf } from './suv.js?v=1222e';
-import { zoomHint } from './scene.js?v=1222e';
+import { buildSuv, cargoOf } from './suv.js?v=1222f';
+import { zoomHint } from './scene.js?v=1222f';
 
+// 치수 글자: 상자 없이 글자만 (테두리로 어디서나 읽히게)
 function label(text, color) {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 72;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 64;
   const x = c.getContext('2d');
-  x.fillStyle = 'rgba(15,20,30,.88)'; x.strokeStyle = color; x.lineWidth = 4;
-  x.beginPath(); x.roundRect(4, 8, 312, 56, 14); x.fill(); x.stroke();
-  x.fillStyle = '#eef2f7'; x.font = 'bold 28px "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text, 160, 37);
+  x.font = 'bold 26px "Noto Sans KR", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 6; x.strokeStyle = 'rgba(10,16,24,.9)'; x.lineJoin = 'round'; x.strokeText(text, 160, 33);
+  x.fillStyle = color; x.fillText(text, 160, 33);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-  sp.scale.set(1.5, .34, 1); sp.renderOrder = 10; return sp;
+  sp.scale.set(1.15, .23, 1); sp.renderOrder = 10; return sp;
+}
+// 간격줄: 두 점 사이 선 + 양 끝 짧은 눈금
+function dimLine(a, b, tick, color) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), T = new THREE.Vector3(...tick);
+  const pts = [A, B, A.clone().sub(T), A.clone().add(T), B.clone().sub(T), B.clone().add(T)];
+  const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }));
+  l.renderOrder = 9; return l;
 }
 const edges = (w, h, d, color, op = .8) => new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, depthTest: false }));
 
@@ -79,21 +86,27 @@ export class CarViewer {
     const v = this.v; if (!v) return;
     const g = this.dims = new THREE.Group(); g.visible = !!this.dimsOn; this.scene.add(g);
     const L = v.L / 1000, W = v.W / 1000, H = v.H / 1000, hL = L / 2, hW = W / 2;
-    const box = edges(W, H, L, 0x60a5fa, .7); box.position.y = H / 2; g.add(box);
     const lb = (t, c, x, y, z) => { const s = label(t, c); s.position.set(x, y, z); g.add(s); };
-    lb(`전장 ${v.L.toLocaleString()}mm`, '#60a5fa', hW + .5, .25, 0);
-    lb(`전폭 ${v.W.toLocaleString()}mm`, '#34d399', 0, .25, -hL - .55);
-    lb(`전고 ${v.H.toLocaleString()}mm`, '#fbbf24', -hW - .5, H / 2, -hL);
-    const frontZ = hL - v.frontOH, rearZ = frontZ - v.WB / 1000;
-    const wb = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hW + .08, .05, rearZ), new THREE.Vector3(hW + .08, .05, frontZ)]), new THREE.LineBasicMaterial({ color: 0xa78bfa, depthTest: false }));
-    g.add(wb);
-    lb(`축거 ${v.WB.toLocaleString()}mm`, '#a78bfa', hW + .3, H + .3, (frontZ + rearZ) / 2);
+    const o = .35, k = .08; // 차에서 띄운 거리, 눈금 길이
+    // 전장: 처음 보이는 옆면 바닥
+    g.add(dimLine([-hW - o, .02, -hL], [-hW - o, .02, hL], [k, 0, 0], 0x60a5fa));
+    lb(`전장 ${v.L.toLocaleString()}mm`, '#93c5fd', -hW - o - .1, .2, 0);
+    // 전폭: 뒤쪽 바닥
+    g.add(dimLine([-hW, .02, -hL - o], [hW, .02, -hL - o], [0, 0, k], 0x34d399));
+    lb(`전폭 ${v.W.toLocaleString()}mm`, '#6ee7b7', 0, .2, -hL - o - .1);
+    // 전고: 뒤 반대쪽 모서리 세로
+    g.add(dimLine([hW + o, 0, -hL], [hW + o, H, -hL], [k, 0, 0], 0xfbbf24));
+    lb(`전고 ${v.H.toLocaleString()}mm`, '#fcd34d', hW - .1, H + .2, -hL - .1);
+    // 축거: 같은 옆면, 바퀴 중심 높이
+    const frontZ = hL - v.frontOH, rearZ = frontZ - v.WB / 1000, wy = v.wheelR || .36;
+    g.add(dimLine([-hW - .12, wy, rearZ], [-hW - .12, wy, frontZ], [0, k, 0], 0xa78bfa));
+    lb(`축거 ${v.WB.toLocaleString()}mm`, '#c4b5fd', -hW - .2, wy + .22, (frontZ + rearZ) / 2);
     if (fold) {
       const c = cargoOf(v), [cw, cd, ch] = fold.dims.map(x => x / 100);
       const cb = edges(cw, ch, cd, 0xff7a1a, .95); cb.position.set(0, c.floor + ch / 2, c.cavBackZ + cd / 2); g.add(cb);
       const fill = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .12, depthWrite: false }));
       fill.position.copy(cb.position); g.add(fill);
-      lb(`적재 ${fold.dims[0]}×${fold.dims[1]}×${fold.dims[2]}cm`, '#ff7a1a', 0, c.floor + ch + .35, c.cavBackZ + cd / 2);
+      lb(`적재 ${fold.dims[0]}×${fold.dims[1]}×${fold.dims[2]}cm`, '#ffa45c', 0, c.floor + ch + .35, c.cavBackZ + cd / 2);
     }
   }
   set showDims(on) { this.dimsOn = on; if (this.dims) this.dims.visible = on; }
