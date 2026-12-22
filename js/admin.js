@@ -1,9 +1,19 @@
 // 관리자 모드: 회원정보 보기, 등록차량·캠핑장비 관리 (엑셀 양식 내려받기 → 고쳐서 올리기 → 미리보기 → 적용)
 // 실제 권한은 Firestore 규칙(admins/{uid})이 막고, 이 화면은 관리자에게만 버튼이 보여요.
-import { GEAR, CARS, BASE, gearBrandsToRows } from './data.js?v=1222i';
+import { GEAR, CARS, BASE, gearBrandsToRows } from './data.js?v=1222k';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = t => t ? new Date(t).toLocaleDateString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric' }) : '-';
+const ymd = () => new Date().toISOString().slice(0, 10);
+const dt = t => { if (!t) return ''; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const tsv = rows => rows.map(r => r.map(v => String(v ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
+// 나는여기처럼: 엑셀에서 한글이 깨지지 않게 BOM을 붙인 탭 구분 txt
+function saveTxt(name, text, btn) {
+  const f = new File(['\ufeff' + text], name, { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  if (btn) { const t = btn.textContent; btn.textContent = '내려받았어요'; setTimeout(() => btn.textContent = t, 2000); }
+}
 const DEF = { n: 1, row2Cols: 2, row3Cols: 0, wheelArchIn: .15 }; // 비워 둔 칸의 기본값
 const uniq = a => [...new Set(a.filter(x => x != null && x !== ''))];
 
@@ -186,14 +196,25 @@ export function initAdmin({ el, getBe, toast, onApplied }) {
     body.innerHTML = '<p class="adNote">회원 목록을 불러오는 중…</p>';
     try { users = await be().listUsers(); }
     catch (e) { body.innerHTML = `<p class="adErr">회원 목록을 읽지 못했어요 (${esc(e.code || e.message)}). Firebase 규칙을 새로 붙여 넣었는지 확인해 주세요.</p>`; return; }
-    users.sort((a, b) => (b.lastAt || b.createdAt || 0) - (a.lastAt || a.createdAt || 0));
-    const week = Date.now() - 7 * 864e5;
+    users.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const week = Date.now() - 7 * 864e5, pf = u => u.profile || {};
     body.innerHTML = `
       <div class="meStats my3 inline"><div><small>전체 회원</small><b>${users.length}명</b></div><div><small>최근 7일 접속</small><b>${users.filter(u => (u.lastAt || 0) > week).length}명</b></div><div><small>수료</small><b>${users.filter(u => u.certAt).length}명</b></div></div>
-      <input class="adSearch" id="adQ" placeholder="닉네임 검색">
-      <div class="adTable"><table><thead><tr><th>닉네임</th><th>가입</th><th>마지막 접속</th><th>단계</th><th>내 차</th><th>창고</th></tr></thead>
-      <tbody>${users.map(u => `<tr data-n="${esc((u.nick || '').toLowerCase())}"><td><b>${esc(u.nick || '(없음)')}</b>${u.certAt ? ' 🎓' : ''}</td><td>${day(u.createdAt)}</td><td>${day(u.lastAt)}</td><td>${(u.cleared || []).length}/10</td><td>${esc(u.my?.car ? `${u.my.car.maker} ${u.my.car.model}` : '-')}</td><td>${(u.my?.gear || []).length}개</td></tr>`).join('')}</tbody></table></div>
-      <p class="adNote">마지막 접속은 이번 업데이트 뒤부터 기록돼요. 이메일은 저장하지 않아요.</p>`;
+      <div class="adBtns"><button id="adTxtU">📄 회원 txt 내려받기</button><button id="adTxtG">📄 보유 장비 txt 내려받기</button></div>
+      <input class="adSearch" id="adQ" placeholder="닉네임·성명·지역 검색">
+      <div class="adTable"><table><thead><tr><th>닉네임</th><th>성명</th><th>성별</th><th>연령대</th><th>지역</th><th>가입</th><th>마지막 접속</th><th>단계</th><th>내 차</th><th>창고</th><th>이메일</th></tr></thead>
+      <tbody>${users.map(u => `<tr data-n="${esc([u.nick, pf(u).name, pf(u).sido, pf(u).sigungu].join(' ').toLowerCase())}"><td><b>${esc(u.nick || '(없음)')}</b>${u.certAt ? ' 🎓' : ''}</td><td>${esc(pf(u).name || '-')}</td><td>${esc(pf(u).gender || '-')}</td><td>${esc(pf(u).ageGroup || '-')}</td><td>${esc([pf(u).sido, pf(u).sigungu].filter(Boolean).join(' ') || '-')}</td><td>${day(u.createdAt)}</td><td>${day(u.lastAt)}</td><td>${(u.cleared || []).length}/10</td><td>${esc(u.my?.car ? `${u.my.car.maker} ${u.my.car.model}` : '-')}</td><td>${(u.my?.gear || []).reduce((t, g) => t + (g.n || 1), 0)}개</td><td>${esc(pf(u).email || '-')}</td></tr>`).join('')}</tbody></table></div>
+      <p class="adNote">기본정보(성명·성별·연령대·지역·이메일)는 이번 업데이트 뒤 가입하거나 다시 로그인한 회원부터 채워져요. txt는 탭으로 나뉜 표라 엑셀에서 바로 열려요.</p>`;
+    $('#adTxtU').onclick = e => saveTxt(`campfit_members_${ymd()}.txt`, tsv([
+      ['번호', '닉네임', '성명', '성별', '연령대', '시도', '시군구', '이메일', '가입일', '마지막접속', '완료단계', '수료', '코인', '내차_제조사', '내차_모델', '내차_시트', '내차_색', '창고_장비종류', '창고_장비개수', '창고_총무게kg', '창고_총부피L', '회원번호'],
+      ...users.map((u, i) => { const g = u.my?.gear || [], c = u.my?.car;
+        return [i + 1, u.nick, pf(u).name, pf(u).gender, pf(u).ageGroup, pf(u).sido, pf(u).sigungu, pf(u).email, dt(u.createdAt), dt(u.lastAt), (u.cleared || []).length, u.certAt ? '예' : '', u.coins ?? '',
+          c?.maker, c?.model, c ? CARS.find(x => x.maker === c.maker && x.model === c.model)?.folds[c.fold]?.label || '' : '', c?.color || '', g.length, g.reduce((t, x) => t + (x.n || 1), 0),
+          g.reduce((t, x) => t + (x.kg || 0) * (x.n || 1), 0).toFixed(1), Math.round(g.reduce((t, x) => t + (x.d ? x.d[0] * x.d[1] * x.d[2] / 1000 : 0) * (x.n || 1), 0)), u.uid]; })]), e.target);
+    $('#adTxtG').onclick = e => saveTxt(`campfit_member_gear_${ymd()}.txt`, tsv([
+      ['번호', '닉네임', '성별', '연령대', '시도', '시군구', '내차_제조사', '내차_모델', '분류', '브랜드', '제품명', '옵션', '가로cm', '세로cm', '높이cm', '무게kg', '개수', '직접입력', '회원번호'],
+      ...users.flatMap(u => (u.my?.gear || []).map(g => [u.nick, pf(u).gender, pf(u).ageGroup, pf(u).sido, pf(u).sigungu, u.my?.car?.maker, u.my?.car?.model,
+        catName(g.cat), g.brand, g.product, g.option, g.d?.[0], g.d?.[1], g.d?.[2], g.kg, g.n || 1, g.custom ? '예' : '', u.uid])).map((r, i) => [i + 1, ...r])]), e.target);
     $('#adQ').oninput = e => { const q = e.target.value.trim().toLowerCase(); el.querySelectorAll('.adTable tbody tr').forEach(tr => tr.hidden = q && !tr.dataset.n.includes(q)); };
   }
 

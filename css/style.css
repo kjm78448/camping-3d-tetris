@@ -625,3 +625,8 @@ body.swiping .startbar{opacity:0}
 .adOk li.a{color:#a7f3d0}.adOk li.c{color:#fde68a}.adOk li.d{color:#fca5a5}
 .adOk small{color:#b9c9be}
 .adFoot{font-size:12.5px;color:#b9c9be;text-align:center}
+.acRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acForm select{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:2px solid #d3c49f;background:#fff;color:#1d2a22;min-height:46px;width:100%}
+.acForm select:focus{outline:none;border-color:var(--fire)}
+.meProf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#5a6a60;margin:4px 0 8px;flex-wrap:wrap}
+.adBtns + .adSearch{margin-top:10px}

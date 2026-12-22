@@ -160,8 +160,36 @@ async function firebaseBackend(cfg) {
 /* ---------- 약관 (요약) ---------- */
 const TERMS = {
   terms: '3D Camp Fit은 캠핑 짐싣기 게임과 장비 관리, 기록 기능을 무료로 제공해요. 다른 사람의 권리를 침해하거나 법에 어긋나는 글·사진은 올릴 수 없고, 이런 내용은 예고 없이 지워질 수 있어요. 서비스 내용은 바뀌거나 중단될 수 있어요.',
-  privacy: '수집 항목: 구글 계정의 고유 번호, 닉네임, 게임 기록, 직접 등록한 장비·차량·스토리(글, 사진). 목적: 로그인과 기록 저장. 보관: 탈퇴하면 바로 지워져요. 이메일과 이름은 저장하지 않아요. 저장 위치: Google Firebase.',
+  privacy: '수집 항목: 구글 계정의 고유 번호, 닉네임, 성명, 성별, 연령대, 주소(시·도, 시·군·구), 이메일, 게임 기록, 직접 등록한 장비·차량·스토리(글, 사진). 목적: 로그인과 기록 저장, 서비스 개선을 위한 통계·데이터 분석(회원 연령대·지역별 차량·장비 보유 현황 등). 보관: 탈퇴하면 바로 지워져요. 저장 위치: Google Firebase. 위 정보는 운영자만 볼 수 있고 다른 회원에게는 보이지 않아요.',
 };
+
+/* ---------- 회원 기본정보 (가입할 때 받는 성명·성별·연령대·주소·이메일) ---------- */
+export const SIDO = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
+export const AGES = ['10대', '20대', '30대', '40대', '50대', '60대 이상'];
+const q = s => String(s ?? '').replace(/[<>"&]/g, '');
+export function profileFields(pf = {}) {
+  const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+  return `
+    <label>성명<input name="pname" maxlength="20" required autocomplete="name" value="${q(pf.name)}"></label>
+    <div class="acRow">
+      <label>성별<select name="gender" required><option value="">선택</option>${opt(['남성', '여성'], pf.gender)}</select></label>
+      <label>연령대<select name="ageGroup" required><option value="">선택</option>${opt(AGES, pf.ageGroup)}</select></label>
+    </div>
+    <div class="acRow">
+      <label>시·도<select name="sido" required><option value="">선택</option>${opt(SIDO, pf.sido)}</select></label>
+      <label>시·군·구<input name="sigungu" maxlength="15" required placeholder="예: 성남시" value="${q(pf.sigungu)}"></label>
+    </div>
+    <label>이메일<input name="email" type="email" maxlength="60" required autocomplete="email" value="${q(pf.email)}"></label>`;
+}
+export function readProfile(f) {
+  const v = n => (f[n]?.value || '').trim();
+  const pf = { name: v('pname'), gender: v('gender'), ageGroup: v('ageGroup'), sido: v('sido'), sigungu: v('sigungu'), email: v('email'), at: Date.now() };
+  if (!pf.name) return { err: '성명을 적어 주세요.' };
+  if (!pf.gender || !pf.ageGroup) return { err: '성별과 연령대를 골라 주세요.' };
+  if (!pf.sido || !pf.sigungu) return { err: '주소(시·도, 시·군·구)를 적어 주세요.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pf.email)) return { err: '이메일 주소를 확인해 주세요.' };
+  return { pf };
+}
 
 /* ---------- 이 기기 계정 (localStorage) ---------- */
 const LS = {
@@ -294,9 +322,10 @@ export function startAccount({ el, onIn, toast, onCatalog }) {
   const fbSignup = () => {
     const u = fbe.user();
     show(`
-      <p class="acHi">반가워요! 닉네임만 정하면 가입이 끝나요.</p>
+      <p class="acHi">반가워요! 아래 정보를 적으면 가입이 끝나요.</p>
       <form class="acForm">
         <label>닉네임 <small>(수료증과 스토리에 쓰여요)</small><input name="nick" maxlength="12" required value="${(u?.displayName || '').replace(/[<>"&]/g, '').slice(0, 12)}"></label>
+        ${profileFields({ name: u?.displayName || '', email: u?.email || '' })}
         <div class="acConsent">
           <label class="acChk all"><input type="checkbox" id="cAll"> <b>모두 동의해요</b></label>
           <label class="acChk"><input type="checkbox" class="cc" name="terms"> [필수] 서비스 이용약관 <button type="button" class="acView" data-d="terms">보기</button></label>
@@ -316,18 +345,44 @@ export function startAccount({ el, onIn, toast, onCatalog }) {
     f.onsubmit = async e => {
       e.preventDefault();
       const n = f.nick.value.trim(); if (!n) return;
+      const { pf, err } = readProfile(f); if (err) { $('.acErr').textContent = err; return; }
       if (![...f.querySelectorAll('.cc')].every(x => x.checked)) { $('.acErr').textContent = '필수 항목에 모두 동의해 주세요.'; return; }
       const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-      const now = Date.now(), p = { ...blankProgress(n), consents: { terms: now, privacy: now, age: now } };
+      const now = Date.now(), p = { ...blankProgress(n), profile: pf, consents: { terms: now, privacy: now, age: now, privacy2: now } };
       try { await fbe.save(p); finish(p, fbe); toast?.(`${n}님, 가입을 환영해요!`); }
       catch (err) { btn.disabled = false; $('.acErr').textContent = '저장하지 못했어요: ' + (err.code || err.message); }
+    };
+  };
+  // 예전에 가입한 회원: 기본정보만 한 번 더 받아요
+  const fbProfile = p => {
+    const u = fbe.user();
+    show(`
+      <p class="acHi">${q(p.nick)}님, 다시 오셨네요!<br>회원 기본정보가 새로 생겼어요. 한 번만 적어 주세요.</p>
+      <form class="acForm">
+        ${profileFields({ name: u?.displayName || '', email: u?.email || '' })}
+        <label class="acChk"><input type="checkbox" class="cc" name="privacy"> [필수] 개인정보 수집·이용 (바뀐 내용) <button type="button" class="acView" data-d="privacy">보기</button></label>
+        <p class="acDoc" hidden></p>
+        <p class="acErr" role="alert"></p>
+        <button class="big" type="submit">저장하고 계속하기</button>
+      </form>`);
+    const f = $('.acForm');
+    f.querySelector('.acView').onclick = () => { const d = $('.acDoc'); d.hidden = !d.hidden; d.textContent = TERMS.privacy; };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const { pf, err } = readProfile(f); if (err) { $('.acErr').textContent = err; return; }
+      if (!f.privacy.checked) { $('.acErr').textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      p.profile = pf; p.consents.privacy2 = Date.now();
+      try { await fbe.save(p); finish(p, fbe); toast?.('기본정보를 저장했어요'); }
+      catch (err2) { btn.disabled = false; $('.acErr').textContent = '저장하지 못했어요: ' + (err2.code || err2.message); }
     };
   };
   const fbGo = async () => {
     show('<p class="acHi">기록을 불러오는 중…</p>');
     try {
       const p = await fbe.load();
-      if (p && p.consents) { finish(p, fbe); toast?.(`${p.nick}님, 다시 오셨네요!`); }
+      if (p && p.consents && p.profile) { finish(p, fbe); toast?.(`${p.nick}님, 다시 오셨네요!`); }
+      else if (p && p.consents) fbProfile(p);
       else fbSignup();
     } catch (e) {
       show(`<p class="acHi">기록을 불러오지 못했어요.</p><p class="acErr">${e.code || e.message}</p><button class="big" id="acRetry">다시 시도</button>`);

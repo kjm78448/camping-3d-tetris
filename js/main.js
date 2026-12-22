@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1222i';
-import { initAdmin } from './admin.js?v=1222i';
-import { playIntro } from './intro.js?v=1222i';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222i';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222i';
-import { wellsFor, wellsVolOf } from './pack.js?v=1222i';
-import { initMyCamp } from './mycamp.js?v=1222i';
-import { initStory } from './story.js?v=1222i';
-import { initTrend } from './trend.js?v=1222i';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1222k';
+import { initAdmin } from './admin.js?v=1222k';
+import { playIntro } from './intro.js?v=1222k';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1222k';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222k';
+import { wellsFor, wellsVolOf } from './pack.js?v=1222k';
+import { initMyCamp } from './mycamp.js?v=1222k';
+import { initStory } from './story.js?v=1222k';
+import { initTrend } from './trend.js?v=1222k';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -770,6 +770,7 @@ function bind() {
     }
     if (e.target.id === 'cert') showCert();
     if (e.target.id === 'toMy') { hideModal(); showScreen('my'); }
+    if (e.target.id === 'profEdit') showProfileEdit();
     if (e.target.id === 'toAdmin' && S.admin) { hideModal(); showScreen('admin'); admin.show(); }
     if (e.target.id === 'logout') { Promise.resolve(S.be?.logout?.()).finally(() => location.reload()); }
     if (e.target.id === 'meAuto') S.be?.setAuto?.(e.target.checked);
@@ -985,11 +986,26 @@ function showMe() {
     <p class="meNick"><b></b> 님</p>
     <div class="meStats"><div><small>완료</small><b>${p.cleared.length} / ${MAX_LEVEL}</b></div><div><small>코인</small><b>${S.coins.toLocaleString()}</b></div></div>
     <ul class="res meLv">${rows}</ul>
+    ${S.be?.kind === 'firebase' ? `<div class="meProf"><span id="meProfTxt"></span><button id="profEdit" class="linkBtn">기본정보 수정</button></div>` : ''}
     ${S.admin ? '<button id="toAdmin" class="adEntry">🛠 관리자 모드</button>' : ''}
     <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close2" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind !== 'cloud' ? '<button id="logout">로그아웃</button>' : ''}</div>
     ${S.be?.kind === 'firebase' ? `<div class="meAcct"><label class="acChk"><input type="checkbox" id="meAuto" ${S.be.auto() ? 'checked' : ''}> 이 기기에서 자동 로그인</label><button id="quit" class="acLink">회원 탈퇴</button></div>` : ''}`;
   $('modalCard').querySelector('.meNick b').textContent = p.nick;
+  const pf = p.profile; if ($('meProfTxt')) $('meProfTxt').textContent = pf ? `${pf.name} · ${pf.gender} · ${pf.ageGroup} · ${pf.sido} ${pf.sigungu}` : '기본정보가 없어요';
   openModal();
+}
+function showProfileEdit() {
+  const p = S.prog;
+  $('modalCard').innerHTML = `
+    <button class="mX" id="close" aria-label="닫기">✕</button>
+    <h2>기본정보 수정</h2>
+    <form class="acForm" id="profForm">${profileFields(p.profile || {})}<p class="acErr" role="alert"></p>
+      <div class="btns"><button class="big" type="submit">저장</button><button type="button" id="close2">닫기</button></div></form>`;
+  $('profForm').onsubmit = e => {
+    e.preventDefault();
+    const { pf, err } = readProfile(e.target); if (err) { e.target.querySelector('.acErr').textContent = err; return; }
+    p.profile = pf; save(); toast('기본정보를 저장했어요'); showMe();
+  };
 }
 function signedIn(p, be) {
   S.prog = p; S.be = be;
