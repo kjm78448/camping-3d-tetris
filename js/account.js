@@ -114,7 +114,11 @@ async function firebaseBackend(cfg) {
     async load() { const s = await F.getDoc(me()); return s.exists() ? s.data() : null; },
     async save(p) { await F.setDoc(me(), clean({ ...p, lastAt: Date.now() })); },
     // 관리자: Firestore 'admins/{uid}' 문서가 있는 계정만 (규칙에서도 같은 걸로 막아요)
-    async isAdmin() { try { return (await F.getDoc(F.doc(db, 'admins', uid()))).exists(); } catch { return false; } },
+    async isAdmin() {
+      try { if ((await F.getDoc(F.doc(db, 'admins', uid()))).exists()) return true; } catch { }
+      // 규칙의 관리자 UID 목록: 관리자만 adminCheck 읽기에 성공해요
+      try { await F.getDoc(F.doc(db, 'adminCheck', 'me')); return !globalThis.__mockFb; } catch { return false; }
+    },
     async listUsers() { const q = await F.getDocs(F.collection(db, 'users')); return q.docs.map(d => ({ ...d.data(), uid: d.id })); },
     async getCatalog() {
       const out = {};

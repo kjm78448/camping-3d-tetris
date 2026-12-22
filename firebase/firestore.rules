@@ -4,8 +4,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    // 관리자: Firebase 콘솔에서 admins/{내 UID} 문서를 직접 만든 계정만
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // 관리자: 아래 UID 목록에 있는 계정 (또는 콘솔에서 admins/{UID} 문서를 만든 계정)
+    function isAdmin() { return signedIn() && (request.auth.uid in ['K9X5y9uK3caDMdrUPwU7fsyzB6G3']
+      || exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
+
+    // 앱이 "나는 관리자인가?"를 확인하는 곳 (관리자만 읽기 성공)
+    match /adminCheck/{x} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
 
     // 관리자 명단: 본인 것만 확인 가능, 앱에서는 못 바꿔요 (콘솔에서만)
     match /admins/{uid} {
