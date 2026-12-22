@@ -3,8 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { buildCar as buildOldCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1222f';
-import { buildSuv, cargoOf } from './suv.js?v=1222f';
+import { buildCar as buildOldCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1222i';
+import { buildSuv, cargoOf } from './suv.js?v=1222i';
 
 export const FLOOR = 7; // 옛 차량 모델의 적재함 바닥 높이 (칸, 70cm)
 

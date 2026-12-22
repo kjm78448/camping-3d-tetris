@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1222g">
+<link rel="stylesheet" href="css/style.css?v=1222i">
 </head>
 <body>
 
@@ -142,6 +142,13 @@
   <div id="stList" class="stList"></div>
   <p class="note">스토리는 내 계정에만 저장되는 나만의 기록이에요.</p>
 </section>
+<!-- 관리자 모드 (관리자 계정에만 내 정보에 버튼이 보여요) -->
+<section id="admin" class="screen page">
+  <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>관리자 모드</span></div><nav class="menu"><button id="adBack">닫기 ✕</button></nav></header>
+  <nav class="mySeg" id="adSeg"><button data-t="users" class="on">👥 회원정보</button><button data-t="cars">🚙 등록차량</button><button data-t="gear">⛺ 캠핑장비</button></nav>
+  <div id="adBody"></div>
+</section>
+
 <section id="trend" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>트랜드</span></div><span class="trUpd" id="trUpdated"></span></header>
   <nav class="chips trCats" id="trCats"></nav>
@@ -209,6 +216,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1222f"></script>
+<script type="module" src="js/main.js?v=1222i"></script>
 </body>
 </html>

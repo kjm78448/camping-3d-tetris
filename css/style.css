@@ -600,3 +600,28 @@ body.swiping .startbar{opacity:0}
 .zhIcon i:last-child{left:10px;animation:zhR 1.6s ease-in-out infinite}
 @keyframes zhL{0%,15%{transform:translateX(0)}55%,80%{transform:translateX(-8px)}100%{transform:translateX(0)}}
 @keyframes zhR{0%,15%{transform:translateX(0)}55%,80%{transform:translateX(8px)}100%{transform:translateX(0)}}
+
+/* 관리자 모드 */
+.adEntry{display:block;width:100%;margin:10px 0 4px;min-height:44px;border-radius:12px;background:#24303f;color:#ffe08a;font-weight:800;border:1px dashed rgba(255,224,138,.5)}
+#admin .page, #admin{padding-bottom:30px}
+.adNote{font-size:12px;color:#b9c9be;line-height:1.5;margin:0}
+.adErr{color:#ffb4a8;font-size:13px}
+.adSearch{width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fff;padding:0 12px;margin:8px 0}
+.adTable{overflow-x:auto;border-radius:12px;background:rgba(255,255,255,.06)}
+.adTable table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+.adTable th,.adTable td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}
+.adTable th{color:#ffe08a;font-weight:700;position:sticky;top:0;background:#1d2b22}
+.adBtns{display:flex;gap:8px;flex-wrap:wrap}
+.adBtns button,.adUp{flex:1;min-height:44px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:13.5px;cursor:pointer}
+.adBtns button.big{background:var(--fire);flex-basis:100%}
+.adBtns button:disabled{opacity:.45}
+.adSrc p{margin:0;font-size:13.5px}
+.adBad{border:1px solid rgba(255,120,100,.5)}
+.adOk{border:1px solid rgba(110,231,183,.45)}
+.adErrs{margin:0;padding-left:18px;font-size:12.5px;color:#ffd0c8;line-height:1.6}
+.adOk details{font-size:13px}
+.adOk summary{cursor:pointer;font-weight:700;color:#ffe08a}
+.adOk ul{margin:6px 0 0;padding-left:4px;list-style:none;line-height:1.6}
+.adOk li.a{color:#a7f3d0}.adOk li.c{color:#fde68a}.adOk li.d{color:#fca5a5}
+.adOk small{color:#b9c9be}
+.adFoot{font-size:12.5px;color:#b9c9be;text-align:center}

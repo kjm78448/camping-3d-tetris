@@ -112,7 +112,17 @@ async function firebaseBackend(cfg) {
     auto,
     user: () => auth.currentUser,
     async load() { const s = await F.getDoc(me()); return s.exists() ? s.data() : null; },
-    async save(p) { await F.setDoc(me(), clean(p)); },
+    async save(p) { await F.setDoc(me(), clean({ ...p, lastAt: Date.now() })); },
+    // 관리자: Firestore 'admins/{uid}' 문서가 있는 계정만 (규칙에서도 같은 걸로 막아요)
+    async isAdmin() { try { return (await F.getDoc(F.doc(db, 'admins', uid()))).exists(); } catch { return false; } },
+    async listUsers() { const q = await F.getDocs(F.collection(db, 'users')); return q.docs.map(d => ({ ...d.data(), uid: d.id })); },
+    async getCatalog() {
+      const out = {};
+      for (const k of ['gear', 'cars']) { try { const d = await F.getDoc(F.doc(db, 'catalog', k)); if (d.exists()) out[k] = d.data(); } catch { } }
+      return out;
+    },
+    async setCatalog(k, rows) { await F.setDoc(F.doc(db, 'catalog', k), clean({ rows, at: Date.now(), by: uid() })); },
+    async clearCatalog(k) { await F.deleteDoc(F.doc(db, 'catalog', k)); },
     async logout() { await U.signOut(auth); },
     async deleteAccount() {
       const q = await F.getDocs(posts());
@@ -201,7 +211,7 @@ function localBackend() {
 
 /* ---------- 로그인 화면 ---------- */
 // onIn(progress, backend) 는 로그인/가입이 끝나면 불려요.
-export function startAccount({ el, onIn, toast }) {
+export function startAccount({ el, onIn, toast, onCatalog }) {
   const cloud = cloudBackend();
   const local = localBackend();
   let done = false, mode = 'login';
@@ -334,6 +344,8 @@ export function startAccount({ el, onIn, toast }) {
       firebaseBackend(FIREBASE).then(async b => {
         fbe = b;
         const u = await b.ready();
+        // 관리자가 올린 차량·장비 목록이 있으면 먼저 반영 (늦으면 3초 뒤 기본 목록으로)
+        try { onCatalog?.(await Promise.race([b.getCatalog(), new Promise(r => setTimeout(() => r({}), 3000))])); } catch { }
         if (u) fbGo(); else fbLogin();
       }).catch(() => localForm('로그인 서버에 연결하지 못했어요. 지금은 이 기기에만 저장되는 계정으로 시작할 수 있어요.'));
       return { local };

@@ -1,12 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1222f';
-import { playIntro } from './intro.js?v=1222f';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222f';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222f';
-import { wellsFor, wellsVolOf } from './pack.js?v=1222f';
-import { initMyCamp } from './mycamp.js?v=1222f';
-import { initStory } from './story.js?v=1222f';
-import { initTrend } from './trend.js?v=1222f';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1222i';
+import { initAdmin } from './admin.js?v=1222i';
+import { playIntro } from './intro.js?v=1222i';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222i';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222i';
+import { wellsFor, wellsVolOf } from './pack.js?v=1222i';
+import { initMyCamp } from './mycamp.js?v=1222i';
+import { initStory } from './story.js?v=1222i';
+import { initTrend } from './trend.js?v=1222i';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -742,6 +743,8 @@ function bind() {
   myCamp = initMyCamp({ CARS, CAR_COLORS, GEAR, OPTIONAL, World, thumbnail, makeItemMesh, wellsFor, getProg: () => S.prog, save, toast, startPractice });
   $('tabbar').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b && !S.spinning) showScreen(b.dataset.tab); };
   $('meBtn').onclick = showMe;
+  admin = initAdmin({ el: $('admin'), getBe: () => S.be, toast, onApplied: (kind, c) => { if (c) applyCatalog({ [kind]: c }); } });
+  $('adBack').onclick = () => history.back();
   resetSetup();
   $('go').onclick = () => enterGame();
   $('start').onclick = () => { $('startCover').hidden = true; S.running = true; status(); toast('짐을 눌러서 트렁크로 옮기세요'); };
@@ -767,6 +770,7 @@ function bind() {
     }
     if (e.target.id === 'cert') showCert();
     if (e.target.id === 'toMy') { hideModal(); showScreen('my'); }
+    if (e.target.id === 'toAdmin' && S.admin) { hideModal(); showScreen('admin'); admin.show(); }
     if (e.target.id === 'logout') { Promise.resolve(S.be?.logout?.()).finally(() => location.reload()); }
     if (e.target.id === 'meAuto') S.be?.setAuto?.(e.target.checked);
     if (e.target.id === 'quit') {
@@ -797,7 +801,7 @@ function bind() {
 }
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
 const TABS = ['setup', 'my', 'story', 'trend'];
-let myCamp = null, story = null, trend = null;
+let myCamp = null, story = null, trend = null, admin = null;
 // My캠핑 연습하기: 고른 차와 장비로 게임 화면을 시간 제한 없이 열어요
 function startPractice({ car, fi, color, srcs }) {
   if (!S.setup.practice) S.savedSetup = S.setup;
@@ -981,6 +985,7 @@ function showMe() {
     <p class="meNick"><b></b> 님</p>
     <div class="meStats"><div><small>완료</small><b>${p.cleared.length} / ${MAX_LEVEL}</b></div><div><small>코인</small><b>${S.coins.toLocaleString()}</b></div></div>
     <ul class="res meLv">${rows}</ul>
+    ${S.admin ? '<button id="toAdmin" class="adEntry">🛠 관리자 모드</button>' : ''}
     <div class="btns">${p.certAt ? '<button id="cert" class="big">🎓 수료증 보기</button>' : ''}<button id="close2" class="${p.certAt ? '' : 'big'}">닫기</button>${S.be?.kind !== 'cloud' ? '<button id="logout">로그아웃</button>' : ''}</div>
     ${S.be?.kind === 'firebase' ? `<div class="meAcct"><label class="acChk"><input type="checkbox" id="meAuto" ${S.be.auto() ? 'checked' : ''}> 이 기기에서 자동 로그인</label><button id="quit" class="acLink">회원 탈퇴</button></div>` : ''}`;
   $('modalCard').querySelector('.meNick b').textContent = p.nick;
@@ -988,6 +993,7 @@ function showMe() {
 }
 function signedIn(p, be) {
   S.prog = p; S.be = be;
+  S.admin = false; Promise.resolve(be.isAdmin?.()).then(a => { S.admin = !!a; if (a) toast('관리자 계정으로 들어왔어요. 내 정보에서 관리자 모드를 열 수 있어요'); });
   p.cleared = Array.isArray(p.cleared) ? p.cleared : []; p.best = p.best || {};
   S.coins = p.coins ?? 300; $('coinN').textContent = S.coins;
   S.level = nextLevel(p);
@@ -1020,7 +1026,7 @@ makeBulbs();
 initNav();
 bind();
 intro();
-startAccount({ el: $('account'), onIn: signedIn, toast });
+startAccount({ el: $('account'), onIn: signedIn, toast, onCatalog: applyCatalog });
 
 window.__game = S; // 디버그용
 window.__api = { showCert, showMe, result, select, move, drop, toPile, turn, finish, toRoof, buy, hit, restY, boxOf, sizeOf, dims: () => [W, D, H] };

@@ -4,15 +4,16 @@
 // 공식 제원(L) 과 실측 리뷰를 바탕으로 박스 형태로 단순화한 "추정치"입니다.
 // 캠핑용품 포장 크기·무게도 제조사 공개값과 판매 페이지를 참고한 "추정치"입니다.
 
-import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1222f';
+import { VEHICLES, COLORS, foldsOf } from './suv.js?v=1222i';
 
 export const CELL = 10; // 게임 격자 1칸 = 10cm
 
 // 국내 대표 SUV 12종 (지민님이 보내 주신 3D 뷰어의 제원). 적재 공간은 모델의 실내 치수와 시트 위치로 계산해요.
-export const CARS = VEHICLES.map(v => ({
+const mkCar = v => ({
   id: v.id, maker: v.brand, model: v.name.split(' (')[0], full: v.name, type: `${v.seats} SUV`,
   color: v.defaultColor, v, folds: foldsOf(v),
-}));
+});
+export const CARS = VEHICLES.map(mkCar);
 export { COLORS as CAR_COLORS };
 
 // 캠핑용품 카테고리
@@ -175,3 +176,40 @@ export const SHOP = [
 ];
 
 export const ROOFBOX = [13, 8, 4]; // 칸 (폭, 길이, 높이)
+
+/* ---------- 관리자가 올린 목록(Firestore catalog) 반영 ---------- */
+// 기본 목록은 코드에 있고, 관리자가 엑셀로 올린 목록이 있으면 접속할 때 그걸로 바꿔요.
+export const BASE = {
+  vehicles: VEHICLES.map(v => ({ ...v })),
+  gear: Object.fromEntries(GEAR.map(c => [c.id, JSON.parse(JSON.stringify(c.brands))])),
+};
+// 캠핑장비 한 줄 = 옵션 하나 → 분류별 브랜드/제품/옵션 묶음
+export function gearRowsToBrands(rows) {
+  const out = {};
+  for (const r of rows) {
+    const cat = (out[r.cat] ||= []);
+    let b = cat.find(x => x.brand === r.brand); if (!b) cat.push(b = { brand: r.brand, products: [] });
+    let p = b.products.find(x => x.name === r.product); if (!p) b.products.push(p = { name: r.product, options: [] });
+    const o = { label: r.option || '기본', d: [r.w, r.d, r.h], kg: r.kg };
+    if (r.n > 1) o.n = r.n;
+    p.options.push(o);
+  }
+  return out;
+}
+export function gearBrandsToRows(byCat) {
+  const rows = [];
+  for (const c of GEAR) for (const b of byCat[c.id] || []) for (const p of b.products) for (const o of p.options)
+    rows.push({ cat: c.id, brand: b.brand, product: p.name, option: o.label, w: o.d[0], d: o.d[1], h: o.d[2], kg: o.kg, n: o.n || 1 });
+  return rows;
+}
+export function applyCatalog(cat = {}) {
+  if (cat.gear?.rows?.length) {
+    const by = gearRowsToBrands(cat.gear.rows);
+    for (const c of GEAR) if (by[c.id]?.length) c.brands = by[c.id];
+  }
+  if (cat.cars?.rows?.length) {
+    VEHICLES.length = 0; VEHICLES.push(...cat.cars.rows);
+    CARS.length = 0; CARS.push(...VEHICLES.map(mkCar));
+  }
+}
+
