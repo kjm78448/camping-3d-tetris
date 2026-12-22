@@ -508,7 +508,7 @@ body.hasTabs .startbar{bottom:calc(var(--tabH) + env(safe-area-inset-bottom));pa
 .mX{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.08);color:#1d2a22;font-size:18px;font-weight:900;box-shadow:none;border:0;display:grid;place-items:center}
 
 /* 공지·내 정보: 테두리 없는 글자 버튼 */
-.menu button{background:none;border:0;box-shadow:none;padding:4px 8px;color:#ffe08a;font-size:15px;font-weight:800}
+.menu button{background:none;border:0;box-shadow:none;padding:4px 7px;color:rgba(255,255,255,.88);font-size:13px;font-weight:400;letter-spacing:-.2px}
 /* 나의 창고: 5단 선반 3개 */
 .room{border-radius:16px;background:linear-gradient(180deg,#d9d2c2 0,#cfc6b2 88%,#b8a98c 88%,#a7977a 100%);margin-bottom:10px;padding:8px 0 10px;overflow:hidden}
 .roomScroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 10px}
