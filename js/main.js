@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1222l';
-import { initAdmin } from './admin.js?v=1222l';
-import { playIntro } from './intro.js?v=1222l';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1222l';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222l';
-import { wellsFor, wellsVolOf } from './pack.js?v=1222l';
-import { initMyCamp } from './mycamp.js?v=1222l';
-import { initStory } from './story.js?v=1222l';
-import { initTrend } from './trend.js?v=1222l';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223c';
+import { initAdmin } from './admin.js?v=1223c';
+import { playIntro } from './intro.js?v=1223c';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223c';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223c';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223c';
+import { initMyCamp } from './mycamp.js?v=1223c';
+import { initStory } from './story.js?v=1223c';
+import { initTrend } from './trend.js?v=1223c';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -203,12 +203,13 @@ function drawMachine() {
 }
 
 function drawPicked(dropId) {
+  const drops = dropId instanceof Set ? dropId : new Set([dropId]);
   const rows = S.setup.rows.filter(r => r.done);
   const car = rows.filter(r => r.kind === 'car'), rest = rows.filter(r => r.kind !== 'car').sort((a, b) => b.at - a.at);
   const list = [...car, ...rest];
   $('picked').innerHTML = list.length ? list.map(r => {
     const sp = rowSpec(r);
-    return `<div class="pk${r.kind === 'car' ? ' car' : ''}${r.id === dropId ? ' drop' : ''}">
+    return `<div class="pk${r.kind === 'car' ? ' car' : ''}${drops.has(r.id) ? ' drop' : ''}">
       <img src="${rowImage(r)}" alt=""><div><small>${esc(sp.sub)}</small><b>${esc(sp.title)}</b><span>${esc(sp.spec)}</span>${r.kind === 'car' ? `<p class="pkColors" aria-label="차량 색상">${CAR_COLORS.map(c => `<button data-color="${c.hex}" title="${esc(c.name)}" class="${c.hex === S.setup.color ? 'on' : ''}" style="background:${c.hex}"></button>`).join('')}</p>` : ''}</div></div>`;
   }).join('') : '<p class="empty">슬롯머신을 돌리면 선택된 차량과 장비가 여기에 쌓여요.</p>';
 }
@@ -228,6 +229,7 @@ function drawButtons() {
   $('spinBtn').querySelector('span').textContent = label; $('spinBtn').setAttribute('aria-label', label);
   $('againBtn').disabled = S.spinning || !r.done;
   $('againBtn').querySelector('small').textContent = `−${REROLL}`;
+  $('bulkBtn').disabled = S.spinning || all;
   $('go').disabled = !all || S.spinning;
   $('go').classList.toggle('ready', all && !S.spinning);
 }
@@ -343,6 +345,36 @@ function spin(again = false) {
     setTimeout(() => $('picBox').classList.remove('pop'), 600);
     drawChips(); drawPicked(r.id); drawShop(); drawLevels(); drawButtons();
     if (s.rows.every(x => x.done)) toast('모든 선택 완료! 게임을 시작할 수 있어요');
+  });
+}
+
+// 일괄: 남은 영역을 한꺼번에 정해요. 슬롯에는 차량만 돌아가는 모습이 보이고, 결과 목록에는 모두 쌓여요.
+function spinAll() {
+  if (S.spinning) return;
+  const s = S.setup, rows = s.rows;
+  if (rows.every(x => x.done)) return;
+  const ci = rows.findIndex(x => x.kind === 'car');
+  const rest = rows.filter((x, i) => i !== ci && !x.done);
+  S.cur = ci; drawChips(); drawMachine();
+  const car = rows[ci];
+  S.spinning = true; drawButtons();
+  const bb = $('bulkBtn'); bb.classList.add('pull'); setTimeout(() => bb.classList.remove('pull'), 450);
+  pullLever();
+  $('slot').classList.add('spinning');
+  $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has');
+  spinReels(car, () => {
+    const now = Date.now(), ids = new Set();
+    if (!car.done) { car.done = true; car.at = now; ids.add(car.id); }
+    rest.forEach((r, k) => { r.done = true; r.at = now + k + 1; ids.add(r.id); });
+    S.spinning = false;
+    $('slot').classList.remove('spinning');
+    const slot = $('slot'); slot.classList.remove('won'); void slot.offsetWidth; slot.classList.add('won');
+    setTimeout(() => slot.classList.remove('won'), 1700);
+    burst('coin', 50, 35, 24);
+    $('picBox').innerHTML = `<img src="${rowImage(car)}" alt="">`; $('picBox').classList.add('has', 'pop');
+    setTimeout(() => $('picBox').classList.remove('pop'), 600);
+    drawChips(); drawPicked(ids); drawShop(); drawLevels(); drawButtons();
+    toast(`일괄 선택 완료! 차량과 장비 ${rest.length}개가 한꺼번에 정해졌어요`);
   });
 }
 
@@ -734,7 +766,7 @@ function bind() {
     if (S.prog && !unlocked(S.prog, l)) { toast(`${l - 1}단계를 먼저 완료해야 열려요`, 'bad'); return; }
     S.level = l; resetSetup();
   };
-  $('lever').onclick = () => spin(); $('spinBtn').onclick = () => spin(); $('againBtn').onclick = () => spin(true);
+  $('lever').onclick = () => spin(); $('spinBtn').onclick = () => spin(); $('againBtn').onclick = () => spin(true); $('bulkBtn').onclick = () => spinAll();
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
   $('noticeBtn').onclick = showNotice;
