@@ -1,12 +1,12 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1222b';
-import { playIntro } from './intro.js?v=1222b';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222b';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222b';
-import { wellsFor, wellsVolOf } from './pack.js?v=1222b';
-import { initMyCamp } from './mycamp.js?v=1222b';
-import { initStory } from './story.js?v=1222b';
-import { initTrend } from './trend.js?v=1222b';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX } from './data.js?v=1222c';
+import { playIntro } from './intro.js?v=1222c';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL } from './account.js?v=1222c';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1222c';
+import { wellsFor, wellsVolOf } from './pack.js?v=1222c';
+import { initMyCamp } from './mycamp.js?v=1222c';
+import { initStory } from './story.js?v=1222c';
+import { initTrend } from './trend.js?v=1222c';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -827,22 +827,59 @@ function hScroller(el) {
   }
   return false;
 }
-let swipe0 = null;
+// 손가락을 따라 지금 페이지가 밀려나고 옆 페이지가 붙어 들어와요. 손을 떼면 부드럽게 마무리.
+let sw = null;
+const SW_EASE = 'transform .32s cubic-bezier(.22,.8,.24,1)';
+const swShow = { my: () => myCamp?.show(), story: () => story?.show(), trend: () => trend?.show() };
 document.addEventListener('touchstart', e => {
+  if (sw?.settling) return;
   const t = e.touches[0];
-  swipe0 = e.touches.length === 1 && !e.target.closest('canvas, input, textarea, select, [data-noswipe]') && !hScroller(e.target)
-    ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+  sw = e.touches.length === 1 && !$('tabbar').hidden && $('modal').hidden && !S.spinning
+    && !e.target.closest('canvas, input, textarea, select, [data-noswipe]') && !hScroller(e.target)
+    ? { x: t.clientX, y: t.clientY, at: Date.now(), on: false, dead: false } : null;
 }, { passive: true });
-document.addEventListener('touchend', e => {
-  if (!swipe0) return; const s0 = swipe0; swipe0 = null;
-  const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
-  if (Math.abs(dx) < Math.min(110, innerWidth * .28) || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - s0.at > 700) return;
-  if ($('tabbar').hidden || !$('modal').hidden || S.spinning) return;
-  const cur = TABS.find(id => $(id)?.classList.contains('on')); if (!cur) return;
-  const next = TABS[TABS.indexOf(cur) + (dx < 0 ? 1 : -1)]; if (!next) return;
-  showScreen(next);
-  const el = $(next); el.classList.remove('slideL', 'slideR'); void el.offsetWidth; el.classList.add(dx < 0 ? 'slideL' : 'slideR');
+document.addEventListener('touchmove', e => {
+  if (!sw || sw.dead || sw.settling) return;
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+  if (!sw.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw.dead = true; return; } // 위아래 스크롤
+    if (Math.abs(dx) < 14) return;
+    const cur = TABS.find(id => $(id)?.classList.contains('on')); if (!cur) { sw.dead = true; return; }
+    sw.on = true; sw.cur = $(cur); sw.W = innerWidth; sw.dir = dx < 0 ? 1 : -1;
+    sw.nextId = TABS[TABS.indexOf(cur) + sw.dir] || null;
+    sw.cur.style.transition = 'none'; sw.cur.style.willChange = 'transform';
+    document.body.classList.add('swiping');
+    if (sw.nextId) {
+      swShow[sw.nextId]?.(); sw.nb = $(sw.nextId);
+      sw.nb.classList.add('peek'); sw.nb.style.transition = 'none';
+    }
+  }
+  // 옆 페이지가 없는 끝에서는 고무줄처럼 조금만
+  let d = dx; if ((d < 0 ? 1 : -1) !== sw.dir) d = 0;
+  if (!sw.nb) d *= .25;
+  sw.d = d; sw.lastX = t.clientX; sw.lastAt = Date.now();
+  sw.cur.style.transform = `translateX(${d}px)`;
+  if (sw.nb) sw.nb.style.transform = `translateX(${d + sw.dir * sw.W}px)`;
 }, { passive: true });
+const swEnd = () => {
+  if (!sw || !sw.on || sw.settling) { sw = null; return; }
+  const s0 = sw; s0.settling = true;
+  const v = (s0.d || 0) / Math.max(1, Date.now() - s0.at); // 빠르게 튕겨도 넘어가요
+  const go = s0.nb && (Math.abs(s0.d) > s0.W * .28 || (Math.abs(s0.d) > 40 && Math.abs(v) > .45));
+  for (const el of [s0.cur, s0.nb]) if (el) el.style.transition = SW_EASE;
+  requestAnimationFrame(() => {
+    s0.cur.style.transform = go ? `translateX(${-s0.dir * s0.W}px)` : 'translateX(0)';
+    if (s0.nb) s0.nb.style.transform = go ? 'translateX(0)' : `translateX(${s0.dir * s0.W}px)`;
+  });
+  setTimeout(() => {
+    for (const el of [s0.cur, s0.nb]) if (el) { el.style.transition = ''; el.style.transform = ''; el.style.willChange = ''; el.classList.remove('peek'); }
+    document.body.classList.remove('swiping');
+    if (go) showScreen(s0.nextId);
+    sw = null;
+  }, 340);
+};
+document.addEventListener('touchend', swEnd, { passive: true });
+document.addEventListener('touchcancel', swEnd, { passive: true });
 
 /* ---------- 폰 뒤로 가기: 열린 창 닫기 → 이전 화면 ---------- */
 // 슬롯 화면(setup)이 맨 바닥이에요. 다른 탭·게임 화면·창을 열 때마다 기록을 하나씩 쌓고,

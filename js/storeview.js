@@ -36,7 +36,7 @@ export class StoreViewer {
     this.ray = new THREE.Raycaster(); this.items = [];
     new ResizeObserver(() => this.resize()).observe(el); this.resize();
     this.boards = [];
-    const loop = () => { requestAnimationFrame(loop); if (!this.el.offsetParent) return; this.controls.update(); r.render(sc, this.camera); };
+    const loop = () => { requestAnimationFrame(loop); if (!this.el.offsetParent) return; this.step(); this.controls.update(); r.render(sc, this.camera); };
     requestAnimationFrame(loop);
     // 누르기 (끌기와 구분). 높이 조절 중에는 선반 앞쪽 가로바를 잡고 위아래로 끌어요.
     let down = null;
@@ -62,7 +62,7 @@ export class StoreViewer {
         const dx = e.clientX - down[0], dy = e.clientY - down[1];
         if (Math.abs(dx) > Math.min(90, this.el.clientWidth * .25) && Math.abs(dx) > Math.abs(dy) * 1.5) {
           down = null; const r = Math.max(0, Math.min(2, this.rack + (dx < 0 ? 1 : -1)));
-          if (r !== this.rack) this.onRack?.(r); else this.home(); return;
+          if (r !== this.rack) this.onRack?.(r); else this.home(r, true); return;
         }
       }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
@@ -71,20 +71,34 @@ export class StoreViewer {
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (this.drag) end({}); });
   }
   // 선반 하나가 화면 폭에 딱 맞게 정면에서
-  home(rack = this.rack) {
+  home(rack = this.rack, animate = false) {
     this.rack = rack;
     const x = this.rackX(rack), a = this.camera.aspect || 1, t = Math.tan(this.camera.fov * Math.PI / 360);
     const dist = Math.max((RACK.W / 10 + 3.6) / 2 / (t * a), 21.5 / 2 / t) + RACK.D / 20;
-    this.controls.target.set(x, 10.2, -RACK.D / 20);
-    this.camera.position.set(x, 11.5, -RACK.D / 20 + dist); this.controls.update(); this.fade();
+    const tgt = new THREE.Vector3(x, 10.2, -RACK.D / 20), pos = new THREE.Vector3(x, 11.5, -RACK.D / 20 + dist);
+    if (animate) { // 옆 선반으로 카메라가 부드럽게 미끄러져요
+      this.anim = { t0: performance.now(), p0: this.camera.position.clone(), g0: this.controls.target.clone(), p1: pos, g1: tgt };
+      return;
+    }
+    this.anim = null;
+    this.controls.target.copy(tgt); this.camera.position.copy(pos); this.controls.update(); this.fade();
   }
-  // 지금 보는 선반만 또렷하게, 옆 선반은 흐릿하게
+  step() {
+    const A = this.anim; if (!A) return;
+    const k = Math.min(1, (performance.now() - A.t0) / 480), e = 1 - Math.pow(1 - k, 3);
+    this.camera.position.lerpVectors(A.p0, A.p1, e); this.controls.target.lerpVectors(A.g0, A.g1, e);
+    if (k >= 1) this.anim = null;
+    this.fade();
+  }
+  // 카메라가 보고 있는 선반만 또렷하게, 옆 선반은 흐릿하게 (옮겨 가는 동안 서서히)
   fade() {
+    const cx = this.controls.target.x, span = (RACK.W + RACK.GAPX) / 10;
     for (const o of this.root.children) {
-      const r = o.userData.r; if (r == null) continue; const on = r === this.rack;
-      o.traverse(m => { if (m.isSprite) { m.visible = on && this.unlocked; return; }
+      const r = o.userData.r; if (r == null) continue;
+      const w = Math.max(0, 1 - Math.abs(cx - this.rackX(r)) / span), op = .4 + .6 * w, on = op > .99;
+      o.traverse(m => { if (m.isSprite) { m.visible = r === this.rack && !this.anim && this.unlocked; return; }
         if (!m.material || m.material.visible === false) return;
-        for (const mt of [].concat(m.material)) { mt.transparent = !on; mt.opacity = on ? 1 : .4; mt.depthWrite = on; } });
+        for (const mt of [].concat(m.material)) { mt.transparent = !on; mt.opacity = on ? 1 : op; mt.depthWrite = on; } });
     }
   }
   limits(r, i) { const ys = this.racks[r]; return { lo: i ? ys[i - 1] + 15 : 3, hi: i < ys.length - 1 ? ys[i + 1] - 15 : RACK.H - 3 }; }
