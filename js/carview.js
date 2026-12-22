@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv, cargoOf } from './suv.js?v=1222d';
+import { buildSuv, cargoOf } from './suv.js?v=1222e';
+import { zoomHint } from './scene.js?v=1222e';
 
 function label(text, color) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
@@ -25,7 +26,7 @@ export class CarViewer {
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
-    el.appendChild(r.domElement);
+    el.appendChild(r.domElement); this.hint = zoomHint(el);
     const sc = this.scene = new THREE.Scene();
     sc.background = new THREE.Color(0x16241c);
     const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture;

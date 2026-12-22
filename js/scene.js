@@ -3,8 +3,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { RoundedBoxGeometry } from '../vendor/RoundedBoxGeometry.js';
-import { buildCar as buildOldCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1222d';
-import { buildSuv, cargoOf } from './suv.js?v=1222d';
+import { buildCar as buildOldCar, buildGear, groundTex, wheelHouseGeo } from './models.js?v=1222e';
+import { buildSuv, cargoOf } from './suv.js?v=1222e';
 
 export const FLOOR = 7; // 옛 차량 모델의 적재함 바닥 높이 (칸, 70cm)
 
@@ -137,6 +137,21 @@ function labelTexture(text, w, h, bg, fg) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// 3D 화면 위 안내: 두 손가락으로 벌리면 확대. 손을 대면 사라지고, 잠시 뒤 처음 한 번 더 보여요.
+export function zoomHint(el, text = '두 손가락으로 벌리면 확대 · 밀어서 돌리기') {
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  const h = document.createElement('div'); h.className = 'zoomHint';
+  h.innerHTML = `<span class="zhIcon"><i></i><i></i></span>${text}`;
+  el.appendChild(h);
+  let shown = 0;
+  const show = () => { h.classList.remove('off'); shown++; };
+  el.addEventListener('pointerdown', () => { if (h.classList.contains('off')) return; h.classList.add('off');
+    if (shown < 2) setTimeout(show, 9000); });
+  // 두 손가락으로 확대해 봤다면 다시 안 보여요
+  el.addEventListener('touchstart', e => { if (e.touches.length > 1) shown = 9; }, { passive: true });
+  return { show };
+}
+
 export class World {
   constructor(el) {
     this.el = el;
@@ -144,7 +159,7 @@ export class World {
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    el.appendChild(r.domElement);
+    el.appendChild(r.domElement); zoomHint(el);
     const sc = this.scene = new THREE.Scene();
     sc.background = new THREE.Color(0xa9d3e8);
     sc.fog = new THREE.Fog(0xa9d3e8, 120, 320);
