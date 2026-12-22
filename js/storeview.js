@@ -48,6 +48,18 @@ export class StoreViewer {
       this.controls.enabled = false;
       this.drag = { ...b, y: b.y }; el.setPointerCapture?.(e.pointerId);
     }, true);
+    // 위아래로 돌리다 한계에 닿으면, 남은 움직임만큼 페이지가 스크롤돼요
+    let lastY = null;
+    el.addEventListener('pointerdown', e => { lastY = e.clientY; });
+    el.addEventListener('pointermove', e => {
+      if (lastY == null || this.drag || !down) return;
+      const dy = e.clientY - lastY; lastY = e.clientY;
+      if (Math.abs(e.clientX - down[0]) > Math.abs(e.clientY - down[1]) * 1.5) return; // 좌우 밀기 중
+      const c = this.controls, phi = c.getPolarAngle();
+      if ((dy < 0 && phi >= c.maxPolarAngle - .02) || (dy > 0 && phi <= c.minPolarAngle + .02)) window.scrollBy(0, -dy);
+    });
+    const clearY = () => { lastY = null; };
+    el.addEventListener('pointerup', clearY); el.addEventListener('pointercancel', clearY);
     el.addEventListener('pointermove', e => {
       if (!this.drag) return;
       const p = this.rayPoint(e.clientX, e.clientY, this.rackX(this.drag.r)); if (!p) return;
