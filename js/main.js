@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223e';
-import { initAdmin } from './admin.js?v=1223e';
-import { playIntro } from './intro.js?v=1223e';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223e';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223e';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223e';
-import { initMyCamp } from './mycamp.js?v=1223e';
-import { initStory } from './story.js?v=1223e';
-import { initTrend } from './trend.js?v=1223e';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223g';
+import { initAdmin } from './admin.js?v=1223g';
+import { playIntro } from './intro.js?v=1223g';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223g';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223g';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223g';
+import { initMyCamp } from './mycamp.js?v=1223g';
+import { initStory } from './story.js?v=1223g';
+import { initTrend } from './trend.js?v=1223g';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -130,6 +130,10 @@ function chooseCar(setup, avoid) {
 
 function rerollRow(s, ri) {
   const r = s.rows[ri];
+  // 다시 뽑으면 그 영역에 쓴 상점 아이템(시트 추가 폴딩, 경량 교환)은 취소하고 코인을 돌려줘요
+  const refund = id => { delete s.bought[id]; setCoins(S.coins + SHOP.find(x => x.id === id).cost); toast(`${SHOP.find(x => x.id === id).name}은 취소되고 코인을 돌려받았어요`); };
+  if (r.kind === 'car' && s.bought?.fold) refund('fold');
+  if (s.bought?.lite?.row === r.id) { s.lite = s.lite.filter(x => x !== s.bought.lite.lite.product); refund('lite'); }
   if (r.kind === 'car') { chooseCar(s, s.car); return; }
   let nr;
   for (let k = 0; k < 30; k++) {
@@ -359,27 +363,28 @@ function spinAll() {
   if (S.spinning) return;
   const s = S.setup, rows = s.rows;
   if (rows.every(x => x.done)) return;
-  const ci = rows.findIndex(x => x.kind === 'car');
-  const rest = rows.filter((x, i) => i !== ci && !x.done);
-  S.cur = ci; drawChips(); drawMachine();
-  const car = rows[ci];
+  // 지금 고를 차례인 영역을 슬롯에 보여 주고, 멈추면 남은 영역도 모두 정해요
+  if (rows[S.cur].done) nextRow();
+  const show = rows[S.cur];
+  const rest = rows.filter(x => x !== show && !x.done);
+  drawChips(); drawMachine();
   S.spinning = true; drawButtons();
   pullLever();
   $('slot').classList.add('spinning');
   $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has');
-  spinReels(car, () => {
-    const now = Date.now(), ids = new Set();
-    if (!car.done) { car.done = true; car.at = now; ids.add(car.id); }
-    rest.forEach((r, k) => { r.done = true; r.at = now + k + 1; ids.add(r.id); });
+  spinReels(show, () => {
+    const now = Date.now(), ids = new Set([show.id]);
+    rest.forEach((r, k) => { r.done = true; r.at = now + k; ids.add(r.id); });
+    show.done = true; show.at = now - 1;
     S.spinning = false;
     $('slot').classList.remove('spinning');
     const slot = $('slot'); slot.classList.remove('won'); void slot.offsetWidth; slot.classList.add('won');
     setTimeout(() => slot.classList.remove('won'), 1700);
     burst('coin', 50, 35, 24);
-    $('picBox').innerHTML = `<img src="${rowImage(car)}" alt="">`; $('picBox').classList.add('has', 'pop');
+    $('picBox').innerHTML = `<img src="${rowImage(show)}" alt="">`; $('picBox').classList.add('has', 'pop');
     setTimeout(() => $('picBox').classList.remove('pop'), 600);
     drawChips(); drawPicked(ids); drawShop(); drawLevels(); drawButtons();
-    toast(`일괄 선택 완료! 차량과 장비 ${rest.length}개가 한꺼번에 정해졌어요`);
+    toast(`전체 선택 완료! 남은 ${rest.length + 1}개 영역이 한꺼번에 정해졌어요`);
   });
 }
 
@@ -389,33 +394,53 @@ function nextRow() {
   drawChips(); drawMachine();
 }
 
+// 상점: 밝은 상자 = 고를 수 있음, 누르면 어두워지며 '선택됨' (다시 누르면 취소하고 코인 돌려받기)
 function shopState(id) {
   const s = S.setup;
-  if (id === 'roof' && s.roof) return '장착됨';
-  if (id === 'fold' && s.fi >= s.car.folds.length - 1) return '최대';
-  if (id === 'lite' && !s.rows.some(r => r.kind === 'gear' && r.done && !r.src.lite)) return '선택 후';
+  if (s.bought?.[id]) return 'on';
+  if (id === 'fold' && s.fi >= s.car.folds.length - 1) return '더 접을 수 없어요';
+  if (id === 'lite' && !s.rows.some(r => r.kind === 'gear' && r.done && !r.src.lite)) return '장비를 고른 뒤 가능';
+  if (S.coins < SHOP.find(x => x.id === id).cost) return '코인 부족';
   return '';
 }
 function drawShop() {
   $('shop').innerHTML = SHOP.map(it => {
-    const st = shopState(it.id);
-    return `<button data-s="${it.id}" ${st || S.coins < it.cost ? 'disabled' : ''}><b>${it.name}</b><span>${it.desc}</span><em>${st || it.cost + ' 코인'}</em></button>`;
+    const st = shopState(it.id), on = st === 'on', off = st && !on;
+    return `<button data-s="${it.id}" class="${on ? 'on' : ''}${off ? ' na' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><b>${it.name}</b><span>${it.desc}</span><em>${off ? st : it.cost + ' 코인'}</em>${on ? '<i class="picked">✓ 선택됨</i>' : ''}</button>`;
   }).join('');
 }
 function buy(id) {
   const it = SHOP.find(x => x.id === id), s = S.setup;
-  if (S.coins < it.cost || shopState(id)) return;
-  setCoins(S.coins - it.cost);
+  s.bought ||= {};
+  const st = shopState(id);
   let drop;
-  if (id === 'roof') s.roof = true;
-  if (id === 'time') s.bonusTime += 30;
-  if (id === 'fold') { s.fi++; s.rows[0].vals[2] = s.car.folds[s.fi].label; drop = 'car'; }
+  if (st === 'on') { // 선택 취소: 되돌리고 코인 돌려받기
+    const b = s.bought[id]; delete s.bought[id];
+    setCoins(S.coins + it.cost);
+    if (id === 'roof') s.roof = false;
+    if (id === 'time') s.bonusTime -= 30;
+    if (id === 'fold' && b.car === s.car && s.fi > 0) { s.fi--; s.rows[0].vals[2] = s.car.folds[s.fi].label; drop = 'car'; }
+    if (id === 'lite') {
+      const r = s.rows.find(x => x.id === b.row);
+      if (r && r.src === b.lite) { r.src = b.src; r.vals[1] = b.src.product; drop = r.id; }
+      s.lite = s.lite.filter(x => x !== b.lite.product);
+    }
+    toast(`${it.name} 선택을 취소했어요 (+${it.cost} 코인)`);
+    drawSetup(drop); return;
+  }
+  if (st) return;
+  setCoins(S.coins - it.cost);
+  if (id === 'roof') { s.roof = true; s.bought.roof = {}; }
+  if (id === 'time') { s.bonusTime += 30; s.bought.time = {}; }
+  if (id === 'fold') { s.fi++; s.rows[0].vals[2] = s.car.folds[s.fi].label; drop = 'car'; s.bought.fold = { car: s.car }; }
   if (id === 'lite') {
     const r = s.rows.filter(r => r.kind === 'gear' && r.done && !r.src.lite).sort((a, b) => b.src.d.reduce((x, y) => x * y) - a.src.d.reduce((x, y) => x * y))[0];
-    r.src = { ...r.src, lite: true, d: r.src.d.map(v => Math.round(v * .75)), kg: +(r.src.kg * .6).toFixed(1), product: '경량 ' + r.src.product };
+    const src = r.src;
+    r.src = { ...src, lite: true, d: src.d.map(v => Math.round(v * .75)), kg: +(src.kg * .6).toFixed(1), product: '경량 ' + src.product };
     r.vals[1] = r.src.product; s.lite.push(r.src.product); drop = r.id;
+    s.bought.lite = { row: r.id, src, lite: r.src };
   }
-  toast(`${it.name} 적용!`);
+  toast(`${it.name} 선택!`);
   drawSetup(drop);
 }
 

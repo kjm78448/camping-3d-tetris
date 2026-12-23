@@ -1,6 +1,6 @@
 // 관리자 모드: 회원정보 보기, 등록차량·캠핑장비 관리 (엑셀 양식 내려받기 → 고쳐서 올리기 → 미리보기 → 적용)
 // 실제 권한은 Firestore 규칙(admins/{uid})이 막고, 이 화면은 관리자에게만 버튼이 보여요.
-import { GEAR, CARS, BASE, gearBrandsToRows } from './data.js?v=1223e';
+import { GEAR, CARS, BASE, gearBrandsToRows } from './data.js?v=1223g';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const day = t => t ? new Date(t).toLocaleDateString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric' }) : '-';
