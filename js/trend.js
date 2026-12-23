@@ -1,5 +1,5 @@
 // 트랜드: 분야별 인기 순위, 가격 비교, 리뷰 요약, 나에게 맞는 추천
-import { TREND, TREND_UPDATED } from './trenddata.js?v=1223l';
+import { TREND, TREND_UPDATED } from './trenddata.js?v=1223m';
 
 const PEOPLE = [{ k: 2, t: '1~2인' }, { k: 4, t: '3~4인' }, { k: 6, t: '5인 이상' }];
 const BUDGET = [{ k: 'value', t: '가성비' }, { k: 'mid', t: '적당히' }, { k: 'premium', t: '좋은 걸로' }];

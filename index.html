@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1223l">
+<link rel="stylesheet" href="css/style.css?v=1223m">
 </head>
 <body>
 
@@ -138,10 +138,11 @@
 <section id="story" class="screen page">
   <header class="topbar"><div class="brandmark"><img src="brand/symbol.svg" alt="" width="34" height="34"><span>스토리</span></div></header>
   <nav class="mySeg"><button data-k="gear" class="on">🛒 장비 리뷰</button><button data-k="site">⛺ 캠핑장 리뷰</button><button data-k="diary">📔 캠핑 일기</button></nav>
-  <button id="stWrite" class="big stWrite">＋ 장비 리뷰 쓰기</button>
+  <button id="stWrite" class="big stWrite" hidden>＋ 캠핑 일기 쓰기</button>
   <div id="stFormBox" class="myBox" hidden></div>
   <div id="stList" class="stList"></div>
-  <p class="note">스토리는 내 계정에만 저장되는 나만의 기록이에요.</p>
+  <div id="stBottom" class="stBottom"></div>
+  <p class="note" id="stNote"></p>
 </section>
 <!-- 관리자 모드 (관리자 계정에만 내 정보에 버튼이 보여요) -->
 <section id="admin" class="screen page">
@@ -219,6 +220,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1223l"></script>
+<script type="module" src="js/main.js?v=1223m"></script>
 </body>
 </html>

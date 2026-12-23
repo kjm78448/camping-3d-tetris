@@ -27,6 +27,17 @@ service cloud.firestore {
     }
 
     // 회원 기록 (닉네임, 단계, 코인, 나의 창고·내 차 등): 본인만
+    // 모두의 리뷰글: 로그인한 회원은 읽기, 쓰기·지우기는 글쓴이만 (문서 ID = 내UID_글ID)
+    match /reviews/{rid} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && rid.matches(request.auth.uid + '_.*');
+      allow create, update: if signedIn() && rid.matches(request.auth.uid + '_.*')
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.kind == 'gear' || request.resource.data.kind == 'site')
+        && request.resource.data.title is string && request.resource.data.title.size() <= 50
+        && request.resource.data.text is string && request.resource.data.text.size() <= 3000
+        && (!('photos' in request.resource.data) || request.resource.data.photos.size() <= 6);
+    }
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();   // 관리자는 회원정보 보기
       allow delete: if isOwner(uid);

@@ -138,12 +138,24 @@ async function firebaseBackend(cfg) {
         await U.reauthenticateWithPopup(auth.currentUser, provider()); await auth.currentUser.delete();
       }
     },
+    // 모두의 리뷰글 (장비·캠핑장)
+    reviews: {
+      async list(kind) {
+        const q = await F.getDocs(F.collection(db, 'reviews'));
+        return q.docs.map(d => ({ ...d.data(), rid: d.id, mine: d.data().uid === uid() })).filter(p => p.kind === kind).sort((a, b) => b.at - a.at).slice(0, 200);
+      },
+    },
     stories: {
       async list() { const q = await F.getDocs(posts()); return q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => b.at - a.at); },
-      async put(post) { const { id, ...body } = post; await F.setDoc(F.doc(posts(), id), clean(body)); },
+      async put(post) {
+        const { id, ...body } = post; await F.setDoc(F.doc(posts(), id), clean(body));
+        // 장비·캠핑장 리뷰는 모두가 보는 '리뷰글'에도 함께 올려요 (일기는 나만)
+        if (body.kind === 'gear' || body.kind === 'site') await F.setDoc(F.doc(db, 'reviews', `${uid()}_${id}`), clean({ ...body, pid: id, uid: uid() })).catch(() => { });
+      },
       async del(id, data) {
         const ref = F.doc(posts(), id);
         const post = data || (await F.getDoc(ref)).data() || {};
+        await F.deleteDoc(F.doc(db, 'reviews', `${uid()}_${id}`)).catch(() => { });
         for (const ph of post.photos || []) if (String(ph.id).startsWith('camping/')) await St.deleteObject(St.ref(st, ph.id)).catch(() => { });
         await F.deleteDoc(ref);
       },
