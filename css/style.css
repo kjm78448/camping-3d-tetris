@@ -643,7 +643,7 @@ body.swiping .startbar{opacity:0}
 .shop button.na em{color:rgba(255,255,255,.6);font-size:13px}
 
 /* 짐 싣기 조작부: 슬롯머신처럼 앞으로 기울인 입체 판 */
-.ctrl{position:relative;flex:0 0 auto;height:186px;background:#0f2433;perspective:520px;perspective-origin:50% -40%;overflow:hidden;padding-top:6px;user-select:none;-webkit-user-select:none}
+.ctrl{position:relative;flex:0 0 auto;height:130px;background:#0f2433;perspective:520px;perspective-origin:50% -40%;overflow:hidden;padding-top:6px;user-select:none;-webkit-user-select:none}
 .ctrl::after{content:'';position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(#f1c24a,#a8771b 60%,#6e4a08);box-shadow:0 -2px 0 #fff3c4 inset;pointer-events:none}
 .pnl{height:172px;max-width:420px;margin:0 auto;display:grid;grid-template-columns:46px 50px 120px 42px 1fr;align-items:center;gap:4px;padding:0 12px 10px;box-sizing:border-box;
  transform:rotateX(30deg) scale(.96,1);transform-origin:50% 100%;border-radius:18px 18px 0 0;background:linear-gradient(#2e6146,#1a3a28);box-shadow:inset 0 3px 0 #e8b64c,inset 0 0 0 2px rgba(232,182,76,.5),0 -6px 18px rgba(0,0,0,.5)}
@@ -667,8 +667,8 @@ body.swiping .startbar{opacity:0}
 .lever2{position:relative;width:42px;height:140px;margin:auto}
 .lever2 .lvSlot{position:absolute;left:16px;top:22px;width:10px;height:96px;border-radius:5px;background:#0b1a12;box-shadow:inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,.2)}
 .lever2 .tick{position:absolute;left:3px;width:36px;height:2px;background:rgba(255,233,168,.35)}
-.lever2 .handle{position:absolute;left:1px;top:50px;width:40px;height:24px;border-radius:6px;background:linear-gradient(#f4f6f8,#9aa1a8);box-shadow:0 8px 0 #4a5057,0 11px 6px rgba(0,0,0,.4),inset 0 2px 0 #fff;display:grid;place-items:center;transition:top .18s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
-.lever2 .handle::before{content:'';position:absolute;left:18px;top:24px;width:4px;height:14px;background:linear-gradient(90deg,#666,#ddd,#666)}
+.lever2 .handle{position:absolute;left:1px;top:50px;width:40px;height:24px;border-radius:6px;background:linear-gradient(#f4f6f8,#9aa1a8);box-shadow:0 8px 0 #4a5057,0 11px 6px rgba(0,0,0,.4),inset 0 2px 0 #fff;display:grid;place-items:center;transition:top .18s cubic-bezier(.3,1.5,.5,1);touch-action:none;cursor:grab;z-index:2}
+.lever2 .handle::before{pointer-events:none;content:'';position:absolute;left:18px;top:24px;width:4px;height:14px;background:linear-gradient(90deg,#666,#ddd,#666)}
 .lever2 .handle i{width:26px;height:4px;border-radius:2px;background:#e8b64c}
 .lever2.up .handle{top:18px}.lever2.down .handle{top:86px}
 .lever2 .lab{position:absolute;left:-6px;right:-6px;height:26px;text-align:center;font-size:12.5px;font-weight:800;color:#fff;z-index:1}
@@ -678,3 +678,6 @@ body.swiping .startbar{opacity:0}
 .ctrl .roof{font-size:10.5px;font-weight:800;color:#2a2014;background:linear-gradient(#fff3c4,#e8b64c);border-radius:999px;padding:4px 9px;white-space:nowrap;box-shadow:0 5px 0 #8a5a0a,0 7px 5px rgba(0,0,0,.4)}
 .ctrl .roof:disabled{opacity:.35}
 .ctrl.off .pnl>:not(.keep){opacity:.4;pointer-events:none}
+
+/* 조작부 높이 30% 줄이기 (사용자 요청): 판을 세로로 0.7배 */
+.ctrl .pnl{position:absolute;left:0;right:0;bottom:12px;transform:rotateX(30deg) scale(.96,.7)}

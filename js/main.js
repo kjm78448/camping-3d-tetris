@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223i';
-import { initAdmin } from './admin.js?v=1223i';
-import { playIntro } from './intro.js?v=1223i';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223i';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223i';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223i';
-import { initMyCamp } from './mycamp.js?v=1223i';
-import { initStory } from './story.js?v=1223i';
-import { initTrend } from './trend.js?v=1223i';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223k';
+import { initAdmin } from './admin.js?v=1223k';
+import { playIntro } from './intro.js?v=1223k';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223k';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223k';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223k';
+import { initMyCamp } from './mycamp.js?v=1223k';
+import { initStory } from './story.js?v=1223k';
+import { initTrend } from './trend.js?v=1223k';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -828,6 +828,24 @@ function bind() {
     b.addEventListener('pointerdown', () => { lv.classList.remove('up', 'down'); lv.classList.add(up ? 'up' : 'down'); });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => lv.classList.remove('up', 'down'));
   }
+  // 사각 손잡이를 직접 밀어 올리거나 내려도 움직여요 (밀고 있는 동안 계속)
+  const hd = lv.querySelector('.handle');
+  let drag = null;
+  const lvStep = () => { if (drag?.dir) move(0, drag.dir, 0); };
+  hd.addEventListener('pointerdown', e => {
+    e.preventDefault(); hd.setPointerCapture(e.pointerId);
+    drag = { y0: e.clientY, dir: 0, iv: setInterval(lvStep, 160) };
+  });
+  hd.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y0, dir = dy < -10 ? 1 : dy > 10 ? -1 : 0;
+    if (dir !== drag.dir) {
+      drag.dir = dir; lv.classList.toggle('up', dir > 0); lv.classList.toggle('down', dir < 0);
+      if (dir) move(0, dir, 0);
+    }
+  });
+  const hdEnd = () => { if (!drag) return; clearInterval(drag.iv); drag = null; lv.classList.remove('up', 'down'); };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hd.addEventListener(ev, hdEnd);
   document.querySelectorAll('#ctrl .rb, #ctrl .drop, #ctrl .roof').forEach(b => b.onclick = () => ({
     yaw: () => turn('yaw'), stand: () => turn('stand'), drop: () => drop(), roof: toRoof, again: againFront, reset: resetAll,
   })[b.dataset.a]());
