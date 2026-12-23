@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223k';
-import { initAdmin } from './admin.js?v=1223k';
-import { playIntro } from './intro.js?v=1223k';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223k';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223k';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223k';
-import { initMyCamp } from './mycamp.js?v=1223k';
-import { initStory } from './story.js?v=1223k';
-import { initTrend } from './trend.js?v=1223k';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223l';
+import { initAdmin } from './admin.js?v=1223l';
+import { playIntro } from './intro.js?v=1223l';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223l';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223l';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223l';
+import { initMyCamp } from './mycamp.js?v=1223l';
+import { initStory } from './story.js?v=1223l';
+import { initTrend } from './trend.js?v=1223l';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -813,39 +813,41 @@ function bind() {
     select(S.items[+b.dataset.i]);
   };
   document.querySelectorAll('.views button').forEach(b => b.onclick = () => S.world.home(b.dataset.v));
-  // 방향 화살표: 한 번 = 한 칸, 길게 = 계속
-  document.querySelectorAll('#ctrl .ar').forEach(b => {
-    const [x, y] = b.dataset.d.split(',').map(Number);
-    repeat(b, () => { const [dx, dz] = S.world.stickToAxis(x, y); move(dx, 0, dz); });
-    b.addEventListener('pointerdown', () => b.classList.add('on'));
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => b.classList.remove('on'));
-  });
-  // 이륙 레버: 위/아래 글자를 누르면 손잡이가 그쪽으로
+  // 누르고 있는 동안 반복: 처음 한 번 → 0.3초 뒤부터 계속 (방향이 바뀌면 바로 그쪽으로)
+  const holdZone = (el, dirAt, step, show) => {
+    let h = null;
+    const stop = () => { if (!h) return; clearTimeout(h.to); clearInterval(h.iv); h = null; show(null); };
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); stop();
+      h = { dir: dirAt(e, true), y0: e.clientY, onHandle: !!e.target.closest('.handle') };
+      show(h.dir); if (h.dir) step(h.dir);
+      h.to = setTimeout(() => { if (h) h.iv = setInterval(() => h?.dir && step(h.dir), 140); }, 300);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!h) return;
+      const d = dirAt(e, false, h);
+      if (d && d !== h.dir) { h.dir = d; show(d); step(d); } else if (!d && h.dir && h.onHandle) { h.dir = null; show(null); }
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, stop);
+  };
+  // 화살표 판: 판 어디를 눌러도 가장 가까운 방향으로
+  const pad = $('ctrl').querySelector('.pad'), arrows = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+  holdZone(pad, e => {
+    const r = pad.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = (e.clientY - (r.top + r.height / 2)) * (r.width / r.height);
+    if (Math.hypot(x, y) < r.width * .1) return null;
+    return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'd' : 'u');
+  }, d => { const [dx, dz] = S.world.stickToAxis(...arrows[d]); move(dx, 0, dz); },
+  d => pad.querySelectorAll('.ar').forEach(a => a.classList.toggle('on', !!d && a.classList.contains(d))));
+  // 이륙 레버: 칸의 윗부분 = 위, 아랫부분 = 아래. 손잡이를 잡고 밀어 올리거나 내려도 돼요
   const lv = $('lever2');
-  for (const b of lv.querySelectorAll('button[data-a]')) {
-    const up = b.dataset.a === 'up';
-    repeat(b, () => move(0, up ? 1 : -1, 0));
-    b.addEventListener('pointerdown', () => { lv.classList.remove('up', 'down'); lv.classList.add(up ? 'up' : 'down'); });
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => lv.classList.remove('up', 'down'));
-  }
-  // 사각 손잡이를 직접 밀어 올리거나 내려도 움직여요 (밀고 있는 동안 계속)
-  const hd = lv.querySelector('.handle');
-  let drag = null;
-  const lvStep = () => { if (drag?.dir) move(0, drag.dir, 0); };
-  hd.addEventListener('pointerdown', e => {
-    e.preventDefault(); hd.setPointerCapture(e.pointerId);
-    drag = { y0: e.clientY, dir: 0, iv: setInterval(lvStep, 160) };
-  });
-  hd.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dy = e.clientY - drag.y0, dir = dy < -10 ? 1 : dy > 10 ? -1 : 0;
-    if (dir !== drag.dir) {
-      drag.dir = dir; lv.classList.toggle('up', dir > 0); lv.classList.toggle('down', dir < 0);
-      if (dir) move(0, dir, 0);
+  holdZone(lv, (e, first, h) => {
+    if (h?.onHandle || (first && e.target.closest('.handle'))) {
+      if (first) return null;
+      const dy = e.clientY - h.y0; return dy < -8 ? 'up' : dy > 8 ? 'down' : null;
     }
-  });
-  const hdEnd = () => { if (!drag) return; clearInterval(drag.iv); drag = null; lv.classList.remove('up', 'down'); };
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) hd.addEventListener(ev, hdEnd);
+    const r = lv.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 ? 'up' : 'down';
+  }, d => move(0, d === 'up' ? 1 : -1, 0),
+  d => { lv.classList.toggle('up', d === 'up'); lv.classList.toggle('down', d === 'down'); });
   document.querySelectorAll('#ctrl .rb, #ctrl .drop, #ctrl .roof').forEach(b => b.onclick = () => ({
     yaw: () => turn('yaw'), stand: () => turn('stand'), drop: () => drop(), roof: toRoof, again: againFront, reset: resetAll,
   })[b.dataset.a]());
