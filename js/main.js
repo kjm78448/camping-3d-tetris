@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223g';
-import { initAdmin } from './admin.js?v=1223g';
-import { playIntro } from './intro.js?v=1223g';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223g';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223g';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223g';
-import { initMyCamp } from './mycamp.js?v=1223g';
-import { initStory } from './story.js?v=1223g';
-import { initTrend } from './trend.js?v=1223g';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223i';
+import { initAdmin } from './admin.js?v=1223i';
+import { playIntro } from './intro.js?v=1223i';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223i';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223i';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223i';
+import { initMyCamp } from './mycamp.js?v=1223i';
+import { initStory } from './story.js?v=1223i';
+import { initTrend } from './trend.js?v=1223i';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -475,7 +475,7 @@ function enterGame(sameSetup) {
   S.time = s.practice ? 0 : levelCfg(s.level).time + s.bonusTime;
   S.collapses = 0;
   $('carchip').innerHTML = `<b>${esc(s.car.maker)} ${esc(s.car.model)}</b><span>${esc(s.car.folds[s.fi].label)} · ${s.car.folds[s.fi].dims.join('×')}cm</span>`;
-  $('roofBtn').hidden = !s.roof;
+  $('roofBtn').disabled = !s.roof;
   $('startInfo').innerHTML = s.practice ? `연습하기: 장비 <b>${S.items.length}개</b>를 시간 제한 없이 직접 실어 보세요.<br>아래 짐을 누르면 트렁크 앞으로 와요. 다 실으면 완료를 누르세요.` : `장비 <b>${S.items.length}개</b>를 <b>${fmt(S.time)}</b> 안에 싣고<br>완료를 눌러 트렁크를 닫으세요.${S.wells.length ? '<br><small>양옆의 회색 턱은 뒷바퀴 자리예요. 짐을 그 위에 올리거나 피해서 실으세요.</small>' : ''}`;
   $('startCover').hidden = false;
   $('ctrl').classList.add('off');
@@ -562,7 +562,14 @@ function select(it) {
   if (it.container === 'trunk') {
     if (hasLoadOnTop(it)) toast('위에 짐이 있어요. 빼내면 윗짐이 무너질 수 있어요', 'warn');
     it.container = null;
-  } else {
+  } else placeFront(it);
+  S.active = it; it.mesh.visible = true;
+  drawPile(); status();
+}
+
+// 짐을 트렁크 앞(입구 바깥)에 처음 자세로 놓아요
+function placeFront(it) {
+  {
     it.container = null;
     const [sx] = sizeOf(it);
     it.x = Math.max(0, Math.floor((W - sx) / 2)); it.y = 0; it.z = D + 1;
@@ -571,8 +578,22 @@ function select(it) {
     [it.sx, it.sy, it.sz] = sizeOf(it);
     it.mesh.position.copy(S.world.cellPos(it, it.x, it.y, D + 6));
   }
-  S.active = it; it.mesh.visible = true;
-  drawPile(); status();
+}
+
+// 다시: 지금 옮기는 짐을 트렁크 앞으로 다시 세팅
+function againFront() {
+  const a = S.active; if (!a || !S.running) return;
+  a.yaw = 0; a.stand = 0; placeFront(a); settle(true); drawPile(); status();
+}
+// 리셋: 모든 짐을 원래 자리(아래 목록)로 (실수로 누르지 않게 두 번 눌러야 해요)
+let resetArm = 0;
+function resetAll() {
+  if (!S.running) return;
+  if (Date.now() - resetArm > 2500) { resetArm = Date.now(); toast('한 번 더 누르면 모든 짐이 원위치돼요', 'warn'); return; }
+  resetArm = 0;
+  for (const it of S.items) { it.container = null; it.mesh.visible = false; it.yaw = 0; it.stand = 0; }
+  S.active = null; settle(true); drawPile(); status();
+  toast('모든 짐을 원위치했어요');
 }
 
 function release() {
@@ -603,7 +624,7 @@ function turn(kind) {
 
 function drop(quiet) {
   const a = S.active; if (!a) return;
-  if (a.z >= D) { if (!quiet) toast('트렁크 안쪽으로 더 밀어 넣어 주세요 (조이스틱 위)'); return false; }
+  if (a.z >= D) { if (!quiet) toast('트렁크 안쪽으로 더 밀어 넣어 주세요 (화살표 ▲)'); return false; }
   a.y = restY(a); a.container = 'trunk'; S.active = null;
   settle(false);
   if (!quiet && isOut(a)) toast('트렁크 공간을 벗어났어요! 이대로는 문이 안 닫혀요', 'bad');
@@ -760,31 +781,6 @@ function repeat(el, fn) {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, stop);
 }
 
-function bindStick() {
-  const st = $('stick'), kn = $('knob');
-  let v = null, iv, to;
-  const R = 42;
-  const step = () => {
-    if (!v || Math.hypot(v.x, v.y) < .45) return;
-    const [dx, dz] = S.world.stickToAxis(v.x, v.y);
-    move(dx, 0, dz);
-  };
-  const set = e => {
-    const r = st.getBoundingClientRect();
-    let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
-    const l = Math.hypot(x, y); if (l > R) { x *= R / l; y *= R / l; }
-    kn.style.transform = `translate(${x}px,${y}px)`;
-    v = { x: x / R, y: y / R };
-  };
-  st.addEventListener('pointerdown', e => {
-    e.preventDefault(); st.setPointerCapture(e.pointerId); set(e);
-    step(); to = setTimeout(() => iv = setInterval(step, 150), 300);
-  });
-  st.addEventListener('pointermove', e => { if (v) set(e); });
-  const end = () => { v = null; kn.style.transform = ''; clearTimeout(to); clearInterval(iv); };
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(ev, end);
-}
-
 function bind() {
   $('picked').addEventListener('click', e => {
     const b = e.target.closest('.pkColors button'); if (!b) return;
@@ -817,12 +813,24 @@ function bind() {
     select(S.items[+b.dataset.i]);
   };
   document.querySelectorAll('.views button').forEach(b => b.onclick = () => S.world.home(b.dataset.v));
-  const acts = { up: () => move(0, 1, 0), down: () => move(0, -1, 0) };
-  document.querySelectorAll('.ud button').forEach(b => repeat(b, acts[b.dataset.a]));
-  document.querySelectorAll('.acts button').forEach(b => b.onclick = () => ({
-    yaw: () => turn('yaw'), stand: () => turn('stand'), drop: () => drop(), out: () => toPile(), roof: toRoof,
+  // 방향 화살표: 한 번 = 한 칸, 길게 = 계속
+  document.querySelectorAll('#ctrl .ar').forEach(b => {
+    const [x, y] = b.dataset.d.split(',').map(Number);
+    repeat(b, () => { const [dx, dz] = S.world.stickToAxis(x, y); move(dx, 0, dz); });
+    b.addEventListener('pointerdown', () => b.classList.add('on'));
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => b.classList.remove('on'));
+  });
+  // 이륙 레버: 위/아래 글자를 누르면 손잡이가 그쪽으로
+  const lv = $('lever2');
+  for (const b of lv.querySelectorAll('button[data-a]')) {
+    const up = b.dataset.a === 'up';
+    repeat(b, () => move(0, up ? 1 : -1, 0));
+    b.addEventListener('pointerdown', () => { lv.classList.remove('up', 'down'); lv.classList.add(up ? 'up' : 'down'); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => lv.classList.remove('up', 'down'));
+  }
+  document.querySelectorAll('#ctrl .rb, #ctrl .drop, #ctrl .roof').forEach(b => b.onclick = () => ({
+    yaw: () => turn('yaw'), stand: () => turn('stand'), drop: () => drop(), roof: toRoof, again: againFront, reset: resetAll,
   })[b.dataset.a]());
-  bindStick();
   $('modal').onclick = e => {
     if (e.target.id === 'retry') { hideModal(); enterGame(true); }
     if (e.target.id === 'again' || e.target.id === 'next') {
