@@ -31,7 +31,7 @@ h1,h2{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;lin
 .lvinfo b{color:var(--gold)}
 
 .stage{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:stretch;margin-bottom:22px}
-.side{display:flex;flex-direction:column;gap:8px;padding:40px 0 0}
+.side{display:flex;flex-direction:column;gap:8px;padding:0}
 .type{background:#fff8e6;color:#5b1a0e;border-radius:14px;padding:8px 6px;text-align:center;border:3px solid var(--gold);display:flex;flex-direction:column}
 .type small{font-size:11px;opacity:.7}
 .type b{font:400 21px/1.1 'Black Han Sans',sans-serif}
@@ -631,21 +631,17 @@ body.swiping .startbar{opacity:0}
 .meProf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#5a6a60;margin:4px 0 8px;flex-wrap:wrap}
 .adBtns + .adSearch{margin-top:10px}
 
-/* 일괄 선택: 다시 버튼 옆 작은 기어 손잡이 */
-.deckR{justify-self:end;display:flex;align-items:flex-end;gap:8px}
-.deckR .again{margin-left:0}
-.bulk{position:relative;width:34px;height:44px;min-height:0;padding:0;background:none;border-radius:0;box-shadow:none;transition:none}
-.bulk::after{content:'';position:absolute;left:5px;right:5px;bottom:10px;height:7px;border-radius:4px;background:linear-gradient(#3b1104,#7a2a0a);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,220,150,.4)}
-.bulk i{position:absolute;left:50%;bottom:13px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:linear-gradient(90deg,#8a8f96,#f2f4f7 45%,#6c7178);transform-origin:50% 100%;transform:rotate(-18deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.bulk b{position:absolute;left:50%;bottom:28px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4 0,#ffd23a 35%,#e08a00 75%,#8a4a00);box-shadow:0 2px 3px rgba(0,0,0,.45);transform-origin:50% 32px;transform:rotate(-18deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.bulk small{position:absolute;left:-4px;right:-4px;bottom:-2px;font:400 10px/1 'Black Han Sans',sans-serif;color:#fff2d0;text-align:center;text-shadow:0 1px 0 #6e1e05}
-.bulk.pull i,.bulk.pull b{transform:rotate(22deg)}
-.bulk:disabled{opacity:.45}
-.deck{gap:4px}
-.spin{width:94px}
-.deckR{gap:3px}
-.deckR .again{width:40px}
-.bulk{width:28px}
-.bulk small{font-size:10.5px;color:#ffe9a8}
-.deck{padding-left:16px;padding-right:12px}
-.spin{width:88px}
+/* 전체 On/Off: 켜고 선택을 누르면 남은 영역을 한꺼번에 */
+.allTog{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.allTog small{font:400 13px/1 'Black Han Sans',sans-serif;color:#ffe9a8;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.allTog input{position:absolute;opacity:0;pointer-events:none}
+.allTog span{position:relative;width:62px;height:26px;border-radius:13px;background:#3b4a40;border:2px solid #8a7a52;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);transition:background .2s,border-color .2s}
+.allTog i{position:absolute;top:2px;left:38px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d9d9 60%,#9a9a9a);box-shadow:0 1px 3px rgba(0,0,0,.5);transition:left .2s}
+.allTog em{position:absolute;top:0;bottom:0;display:grid;place-items:center;font:800 11px/1 sans-serif;font-style:normal;letter-spacing:.3px}
+.allTog em.on{right:9px;color:#fff;opacity:0}
+.allTog em.off{left:9px;color:#c9c2a8}
+.allTog input:checked + span{background:linear-gradient(#ff9a3c,#ff6a00);border-color:#ffd166}
+.allTog input:checked + span i{left:2px}
+.allTog input:checked + span em.on{opacity:1}
+.allTog input:checked + span em.off{opacity:0}
+.allTog input:focus-visible + span{outline:2px solid #fff;outline-offset:2px}

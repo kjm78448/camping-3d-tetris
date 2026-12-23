@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Montserrat:wght@800;900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <link rel="icon" href="brand/symbol.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=1223c">
+<link rel="stylesheet" href="css/style.css?v=1223d">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
 
   <div class="stage">
     <div class="side">
+      <label class="allTog" title="켜고 선택을 누르면 남은 영역을 한꺼번에 정해요"><small>전체</small><input type="checkbox" id="allTog"><span><i></i><em class="on">On</em><em class="off">Off</em></span></label>
       <div class="type"><small>선택할 유형</small><b id="typeName">차량</b></div>
       <div class="pic" id="picBox"><span>?</span></div>
     </div>
@@ -55,10 +56,7 @@
       <div class="deck">
         <span class="baseL" id="rowNo">1 / 6</span>
         <button id="spinBtn" class="spin" aria-label="선택"><span>선택</span></button>
-        <div class="deckR">
-          <button id="againBtn" class="again" disabled aria-label="다시 뽑기"><span>다시</span><small>−20</small></button>
-          <button id="bulkBtn" class="bulk" aria-label="일괄 선택: 남은 영역을 한꺼번에 정하기"><i></i><b></b><small>일괄</small></button>
-        </div>
+        <button id="againBtn" class="again" disabled aria-label="다시 뽑기"><span>다시</span><small>−20</small></button>
       </div>
       <button class="lever" id="lever" aria-label="레버 당기기"><i></i><b></b></button>
     </div>
@@ -219,6 +217,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal" hidden><div class="card" id="modalCard"></div></div>
 
-<script type="module" src="js/main.js?v=1223c"></script>
+<script type="module" src="js/main.js?v=1223d"></script>
 </body>
 </html>

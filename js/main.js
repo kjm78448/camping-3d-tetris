@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223c';
-import { initAdmin } from './admin.js?v=1223c';
-import { playIntro } from './intro.js?v=1223c';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223c';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223c';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223c';
-import { initMyCamp } from './mycamp.js?v=1223c';
-import { initStory } from './story.js?v=1223c';
-import { initTrend } from './trend.js?v=1223c';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223d';
+import { initAdmin } from './admin.js?v=1223d';
+import { playIntro } from './intro.js?v=1223d';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223d';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223d';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223d';
+import { initMyCamp } from './mycamp.js?v=1223d';
+import { initStory } from './story.js?v=1223d';
+import { initTrend } from './trend.js?v=1223d';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -229,7 +229,6 @@ function drawButtons() {
   $('spinBtn').querySelector('span').textContent = label; $('spinBtn').setAttribute('aria-label', label);
   $('againBtn').disabled = S.spinning || !r.done;
   $('againBtn').querySelector('small').textContent = `−${REROLL}`;
-  $('bulkBtn').disabled = S.spinning || all;
   $('go').disabled = !all || S.spinning;
   $('go').classList.toggle('ready', all && !S.spinning);
 }
@@ -319,6 +318,7 @@ function pullLever() {
 // again=true 이면 지금 영역을 다시 뽑아요 (코인 차감)
 function spin(again = false) {
   if (S.spinning) return;
+  if (again !== true && $('allTog').checked) return spinAll(); // 전체 On: 남은 영역을 한꺼번에
   const s = S.setup;
   if (again === true) {
     if (!s.rows[S.cur].done) return;
@@ -348,7 +348,7 @@ function spin(again = false) {
   });
 }
 
-// 일괄: 남은 영역을 한꺼번에 정해요. 슬롯에는 차량만 돌아가는 모습이 보이고, 결과 목록에는 모두 쌓여요.
+// 전체 On + 선택: 남은 영역을 한꺼번에 정해요. 슬롯에는 차량만 돌아가는 모습이 보이고, 결과 목록에는 모두 쌓여요.
 function spinAll() {
   if (S.spinning) return;
   const s = S.setup, rows = s.rows;
@@ -358,7 +358,6 @@ function spinAll() {
   S.cur = ci; drawChips(); drawMachine();
   const car = rows[ci];
   S.spinning = true; drawButtons();
-  const bb = $('bulkBtn'); bb.classList.add('pull'); setTimeout(() => bb.classList.remove('pull'), 450);
   pullLever();
   $('slot').classList.add('spinning');
   $('picBox').innerHTML = '<span>?</span>'; $('picBox').classList.remove('has');
@@ -766,7 +765,7 @@ function bind() {
     if (S.prog && !unlocked(S.prog, l)) { toast(`${l - 1}단계를 먼저 완료해야 열려요`, 'bad'); return; }
     S.level = l; resetSetup();
   };
-  $('lever').onclick = () => spin(); $('spinBtn').onclick = () => spin(); $('againBtn').onclick = () => spin(true); $('bulkBtn').onclick = () => spinAll();
+  $('lever').onclick = () => spin(); $('spinBtn').onclick = () => spin(); $('againBtn').onclick = () => spin(true);
   $('chips').onclick = e => { const b = e.target.closest('button[data-r]'); if (!b || S.spinning) return; S.cur = +b.dataset.r; drawChips(); drawMachine(); };
   $('shop').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) buy(b.dataset.s); };
   $('noticeBtn').onclick = showNotice;
