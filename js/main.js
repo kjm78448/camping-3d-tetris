@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223d';
-import { initAdmin } from './admin.js?v=1223d';
-import { playIntro } from './intro.js?v=1223d';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223d';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223d';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223d';
-import { initMyCamp } from './mycamp.js?v=1223d';
-import { initStory } from './story.js?v=1223d';
-import { initTrend } from './trend.js?v=1223d';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223e';
+import { initAdmin } from './admin.js?v=1223e';
+import { playIntro } from './intro.js?v=1223e';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223e';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223e';
+import { wellsFor, wellsVolOf } from './pack.js?v=1223e';
+import { initMyCamp } from './mycamp.js?v=1223e';
+import { initStory } from './story.js?v=1223e';
+import { initTrend } from './trend.js?v=1223e';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -228,7 +228,8 @@ function drawButtons() {
   const label = all ? '완료' : rows.some(x => x.done) ? '다음 선택' : '선택';
   $('spinBtn').querySelector('span').textContent = label; $('spinBtn').setAttribute('aria-label', label);
   $('againBtn').disabled = S.spinning || !r.done;
-  $('againBtn').querySelector('small').textContent = `−${REROLL}`;
+  $('againBtn').querySelector('small').textContent = all ? '처음' : `−${REROLL}`;
+  $('againBtn').setAttribute('aria-label', all ? '처음부터 다시 고르기' : '다시 뽑기');
   $('go').disabled = !all || S.spinning;
   $('go').classList.toggle('ready', all && !S.spinning);
 }
@@ -320,6 +321,11 @@ function spin(again = false) {
   if (S.spinning) return;
   if (again !== true && $('allTog').checked) return spinAll(); // 전체 On: 남은 영역을 한꺼번에
   const s = S.setup;
+  if (again === true && s.rows.every(x => x.done)) {
+    // 모두 정해진 뒤의 '다시' = 처음부터 (코인 없이 전부 비우기)
+    resetSetup(); toast('처음부터 다시 골라요');
+    return;
+  }
   if (again === true) {
     if (!s.rows[S.cur].done) return;
     if (S.coins < REROLL) { toast(`코인이 부족해요 (다시하기 ${REROLL}코인)`, 'bad'); return; }

@@ -1,8 +1,8 @@
 // My캠핑: 나의 창고(가진 장비) + 내 차량 + 싣기 시뮬레이션
 // 기록은 로그인한 계정의 진행 기록(prog.my)에 함께 저장돼요.
-import { cells, carDims, autoPack } from './pack.js?v=1223d';
-import { CarViewer } from './carview.js?v=1223d';
-import { StoreViewer } from './storeview.js?v=1223d';
+import { cells, carDims, autoPack } from './pack.js?v=1223e';
+import { CarViewer } from './carview.js?v=1223e';
+import { StoreViewer } from './storeview.js?v=1223e';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
