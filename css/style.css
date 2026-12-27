@@ -711,3 +711,13 @@ body.swiping .startbar{opacity:0}
 .stBottom .big:not(.pri){background:var(--sand);color:#2a2014}
 .stBottom .pri{background:var(--fire);color:#fff}
 .stH{margin:4px 2px 10px;color:#fff;font-size:17px}.stH small{font-size:13px;opacity:.7;font-weight:400}
+
+/* 사진으로 담기 */
+.phThumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.phThumbs:empty{display:none}
+.phThumbs div{position:relative;aspect-ratio:1}.phThumbs img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.phThumbs button{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border-radius:12px;background:rgba(19,42,29,.8);color:#fff;font-size:16px}
+.phBtns{display:flex;gap:8px}.myBox .phPick{flex:1;position:relative;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#e8b64c;color:#1d2a22;font-size:16px;cursor:pointer}
+.phPick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.phPick:focus-within{outline:3px solid #fff}
+.phBox .big:disabled{opacity:.45}.phStop{min-height:44px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff}
+.phBox [hidden]{display:none}.phWhy,.phSrc{margin:0;font-size:14px;line-height:1.5;color:#efe6d2}.phSrc{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1)}
+.phSrc.guess,.phSrc.none{background:#ffe08a;color:#1d2a22}.phSrc a{color:inherit}.phBox .dims3 select{width:100%;min-height:46px}

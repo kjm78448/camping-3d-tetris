@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1223m';
-import { initAdmin } from './admin.js?v=1223m';
-import { playIntro } from './intro.js?v=1223m';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1223m';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1223m';
-import { wellsFor, wellsVolOf } from './pack.js?v=1223m';
-import { initMyCamp } from './mycamp.js?v=1223m';
-import { initStory } from './story.js?v=1223m';
-import { initTrend } from './trend.js?v=1223m';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1227a';
+import { initAdmin } from './admin.js?v=1227a';
+import { playIntro } from './intro.js?v=1227a';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1227a';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1227a';
+import { wellsFor, wellsVolOf } from './pack.js?v=1227a';
+import { initMyCamp } from './mycamp.js?v=1227a';
+import { initStory } from './story.js?v=1227a';
+import { initTrend } from './trend.js?v=1227a';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
