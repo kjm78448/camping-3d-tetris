@@ -721,3 +721,16 @@ body.swiping .startbar{opacity:0}
 .phBox .big:disabled{opacity:.45}.phStop{min-height:44px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff}
 .phBox [hidden]{display:none}.phWhy,.phSrc{margin:0;font-size:14px;line-height:1.5;color:#efe6d2}.phSrc{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1)}
 .phSrc.guess,.phSrc.none{background:#ffe08a;color:#1d2a22}.phSrc a{color:inherit}.phBox .dims3 select{width:100%;min-height:46px}
+
+.phSugg iframe{width:100%;height:64px;border:0;border-radius:10px;background:#fff}
+.phCamOv{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}
+.phCamOv video{flex:1;min-height:0;width:100%;object-fit:contain}
+.phCamOv.flash video{animation:phFlash .25s}
+@keyframes phFlash{0%{opacity:.2}100%{opacity:1}}
+.phCamBar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 20px calc(16px + env(safe-area-inset-bottom));gap:12px;color:#fff}
+.phCamX{justify-self:start;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font-size:16px}
+.phCamShot{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid rgba(255,255,255,.45);background-clip:padding-box;padding:0}
+.phCamShot:active{transform:scale(.92)}
+.phCamN{justify-self:end;font-size:13px;opacity:.85;text-align:right}
+button.phPick{display:flex;border:0;font:inherit;font-size:16px;font-weight:700}
+.mvHint{color:#ff9a4a}

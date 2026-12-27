@@ -39,9 +39,16 @@ export class StoreViewer {
     const loop = () => { requestAnimationFrame(loop); if (!this.el.offsetParent) return; this.step(); this.controls.update(); r.render(sc, this.camera); };
     requestAnimationFrame(loop);
     // 누르기 (끌기와 구분). 높이 조절 중에는 선반 앞쪽 가로바를 잡고 위아래로 끌어요.
-    let down = null;
+    let down = null, lp = null;
+    const lpClear = () => { clearTimeout(lp); lp = null; };
     el.addEventListener('pointerdown', e => {
       down = [e.clientX, e.clientY];
+      // 장비를 길게 누르면 옮기기
+      lpClear();
+      if (!this.unlocked && !this.moving) {
+        const x = e.clientX, y = e.clientY;
+        lp = setTimeout(() => { lp = null; const h = this.pickItem(x, y); if (h) { down = null; navigator.vibrate?.(30); this.onLongPress?.(h.gid, h.k); } }, 520);
+      }
       if (!this.unlocked) return;
       const b = this.hitBoard(e.clientX, e.clientY); if (!b) return;
       e.stopPropagation(); e.preventDefault();
@@ -52,6 +59,7 @@ export class StoreViewer {
     let lastY = null;
     el.addEventListener('pointerdown', e => { lastY = e.clientY; });
     el.addEventListener('pointermove', e => {
+      if (lp && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) lpClear();
       if (lastY == null || this.drag || !down) return;
       const dy = e.clientY - lastY; lastY = e.clientY;
       if (Math.abs(e.clientX - down[0]) > Math.abs(e.clientY - down[1]) * 1.5) return; // 좌우 밀기 중
@@ -68,6 +76,7 @@ export class StoreViewer {
       if (v !== this.drag.y) { this.drag.y = v; this.moveBoard(this.drag.r, this.drag.i, v); }
     });
     const end = e => {
+      lpClear();
       if (this.drag) { const d = this.drag; this.drag = null; this.controls.enabled = true; this.onShelf?.(d.r, d.i, d.y); down = null; return; }
       // 좌우로 크게 밀면 옆 선반으로
       if (down && !this.unlocked && e.clientX != null) {
@@ -78,7 +87,13 @@ export class StoreViewer {
         }
       }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-      down = null; const gid = this.pick(e.clientX, e.clientY); if (gid !== undefined) this.onPick?.(gid);
+      down = null;
+      if (this.moving) { // 옮기기: 누른 높이의 선반 칸으로
+        const t = this.shelfAt(e.clientX, e.clientY);
+        if (t && t.r !== this.rack) { this.onRack?.(t.r); return; }
+        if (t) this.onMoveTo?.(t.r, t.i); return;
+      }
+      const gid = this.pick(e.clientX, e.clientY); if (gid !== undefined) this.onPick?.(gid);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { if (this.drag) end({}); });
   }
@@ -134,6 +149,24 @@ export class StoreViewer {
     const w = this.el.clientWidth || 300, h = this.el.clientHeight || 300;
     this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.home();
   }
+  pickItem(cx, cy) {
+    this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
+    const h = this.ray.intersectObjects(this.items.filter(m => m.userData.r === this.rack), true)[0];
+    let o = h?.object; while (o && !o.userData.gid) o = o.parent;
+    return o ? { gid: o.userData.gid, k: o.userData.k } : null;
+  }
+  // 누른 곳의 선반 칸: 옆 선반이면 그 선반, 아니면 높이로 몇 번째 칸인지
+  shelfAt(cx, cy) {
+    this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
+    const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), RACK.D / 20), new THREE.Vector3()); if (!p) return null;
+    const half = RACK.W / 20;
+    let r = this.rack; for (let k = 0; k < 3; k++) if (Math.abs(p.x - this.rackX(k)) <= half + .3) r = k;
+    if (r !== this.rack) return { r, i: 0 };
+    if (Math.abs(p.x - this.rackX(r)) > half + .3) return null;
+    const ys = this.racks[r], y = p.y * 10; let i = 0;
+    for (let k = 0; k < ys.length; k++) if (y >= ys[k] - 2) i = k;
+    return { r, i };
+  }
   pick(cx, cy) {
     this.ray.setFromCamera(this.ndc(cx, cy), this.camera);
     const hits = this.ray.intersectObjects(this.root.children.filter(o => !o.isLineSegments), true);
@@ -147,7 +180,8 @@ export class StoreViewer {
   }
 
   // racks: [[선반 높이 cm ×5] ×3], placed: [{ g, item, r, x, y, z, w, h, d }] (cm, 선반 왼쪽-뒤 기준)
-  draw(racks, placed, pickId, unlocked) {
+  draw(racks, placed, pickId, unlocked, moving = null) {
+    this.moving = moving;
     const R = this.root; R.clear(); this.items = []; this.racks = racks.map(y => y.slice()); this.unlocked = unlocked; this.boards = [];
     const dark0 = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .55, metalness: .6 });
     const light0 = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: .6, metalness: .3 }); // 뒤쪽 기둥은 연하게
@@ -185,8 +219,9 @@ export class StoreViewer {
       m.position.set(this.rackX(p.r) - W / 2 + (p.x + p.w / 2) / 10, (p.y + p.h / 2) / 10, -D + (p.z + p.d / 2) / 10);
       m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       m.traverse(o => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(x => x.clone()) : o.material.clone(); });
-      m.userData.gid = p.g.id; m.userData.r = p.r; R.add(m); this.items.push(m);
-      if (p.g.id === pickId) { const bh = new THREE.BoxHelper(m, 0xffc400); bh.userData.r = p.r; R.add(bh); }
+      m.userData.gid = p.g.id; m.userData.k = p.k; m.userData.r = p.r; R.add(m); this.items.push(m);
+      if (moving && moving.gid === p.g.id && moving.k === p.k) { const bh = new THREE.BoxHelper(m, 0xff7a1a); bh.userData.r = p.r; R.add(bh); m.position.y += .25; }
+      else if (p.g.id === pickId) { const bh = new THREE.BoxHelper(m, 0xffc400); bh.userData.r = p.r; R.add(bh); }
     }
     this.fade();
   }

@@ -7,7 +7,7 @@ const KINDS = {
   site: { name: '캠핑장 리뷰', ico: '⛺', empty: '다녀온 캠핑장의 사이트, 화장실, 개수대 등을 기록해 보세요.' },
   diary: { name: '캠핑 일기', ico: '📔', empty: '캠핑에서 있었던 일을 사진과 함께 남겨 보세요.' },
 };
-import { REVIEW_VIDEOS } from './reviewdata.js?v=1227a';
+import { REVIEW_VIDEOS } from './reviewdata.js?v=1227b';
 const ytThumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const ytUrl = id => `https://www.youtube.com/watch?v=${id}`;
 const MOODS = ['☀️', '⛅', '☁️', '🌧️', '❄️', '🌙'];

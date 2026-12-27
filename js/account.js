@@ -78,6 +78,10 @@ export const FIREBASE = {
   apiKey: 'AIzaSyA3V4N87KzbnyEa6mMu9SVnEogbYvnV4xM', authDomain: 'web-e6daf.firebaseapp.com', projectId: 'web-e6daf',
   storageBucket: 'web-e6daf.firebasestorage.app', messagingSenderId: '95498581570', appId: '1:95498581570:web:9e7c6eefcf09e8b18b9fdb',
   firestoreDb: 'camping',
+  // 사진으로 담기: 구글 AI(Firebase AI Logic, Gemini Developer API)
+  aiModel: 'gemini-3.8-flash',
+  // App Check(reCAPTCHA v3) 사이트 키를 만들면 여기에 넣어요. 비워 두면 App Check 없이 호출해요.
+  appCheckKey: '',
 };
 const FBV = '13.4.0';
 async function firebaseBackend(cfg) {
@@ -92,6 +96,7 @@ async function firebaseBackend(cfg) {
   const uid = () => auth.currentUser?.uid;
   const me = () => F.doc(db, 'users', uid());
   const posts = () => F.collection(db, 'users', uid(), 'stories');
+  let aiP = null;
   const clean = o => JSON.parse(JSON.stringify(o));
   const provider = () => { const p = new U.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
   const be = {
@@ -114,6 +119,22 @@ async function firebaseBackend(cfg) {
     async load() { const s = await F.getDoc(me()); return s.exists() ? s.data() : null; },
     async save(p) { await F.setDoc(me(), clean({ ...p, lastAt: Date.now() })); },
     // 관리자: Firestore 'admins/{uid}' 문서가 있는 계정만 (규칙에서도 같은 걸로 막아요)
+    // 구글 AI(Gemini): 사진 식별용 모델과 구글 검색 연결 모델
+    ai() {
+      aiP ||= (async () => {
+        const AI = await import(base + 'firebase-ai.js');
+        if (cfg.appCheckKey) {
+          const AC = await import(base + 'firebase-app-check.js');
+          AC.initializeAppCheck(app, { provider: new AC.ReCaptchaV3Provider(cfg.appCheckKey), isTokenAutoRefreshEnabled: true });
+        }
+        const ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() });
+        return {
+          vision: AI.getGenerativeModel(ai, { model: cfg.aiModel, generationConfig: { responseMimeType: 'application/json', temperature: .2 } }),
+          search: AI.getGenerativeModel(ai, { model: cfg.aiModel, tools: [{ googleSearch: {} }] }),
+        };
+      })().catch(e => { aiP = null; throw e; });
+      return aiP;
+    },
     async isAdmin() {
       try { if ((await F.getDoc(F.doc(db, 'admins', uid()))).exists()) return true; } catch { }
       // 규칙의 관리자 UID 목록: 관리자만 adminCheck 읽기에 성공해요

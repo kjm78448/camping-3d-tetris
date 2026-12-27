@@ -2,8 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv, cargoOf } from './suv.js?v=1227a';
-import { zoomHint } from './scene.js?v=1227a';
+import { buildSuv, cargoOf } from './suv.js?v=1227b';
+import { zoomHint } from './scene.js?v=1227b';
 
 // 치수 글자: 상자 없이 글자만 (테두리로 어디서나 읽히게)
 function label(text, color) {
