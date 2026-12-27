@@ -3,6 +3,7 @@
 const MAX = 4;
 const ERR = {
   not_set: '구글 AI 설정이 아직 끝나지 않았어요. 관리자에게 알려 주세요.',
+  no_credit: '구글 AI 이용 금액(선불 충전금)이 바닥났어요. 관리자에게 알려 주세요.',
   not_granted: 'Claude 사용을 허용해야 사진으로 담을 수 있어요. 페이지를 새로 열고 허용해 주세요.',
   rate_limited: '사용 한도에 걸렸어요. 잠시 뒤에 다시 눌러 주세요.', session_expired: 'Claude에 다시 로그인해 주세요.',
   image_rejected: '읽을 수 없는 사진이 있어요. 다른 사진으로 바꿔 주세요.', refused: '이 사진으로는 답을 받지 못했어요. 다른 사진으로 해 주세요.',
@@ -36,6 +37,7 @@ async function claudeEngine() {
 function geminiEngine(be) {
   const err = e => {
     const m = String(e?.message || e?.code || '');
+    if (/prepay|credits are depleted/i.test(m)) return { code: 'no_credit' };
     if (/quota|429|RESOURCE_EXHAUSTED/i.test(m)) return { code: 'rate_limited' };
     if (/SAFETY|blocked/i.test(m)) return { code: 'refused' };
     if (/app.?check|api-not-enabled|PERMISSION_DENIED|403|not been used|disabled|billing/i.test(m)) return { code: 'not_set' };
