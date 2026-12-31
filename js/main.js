@@ -1,13 +1,13 @@
 // 3D Camp Fit - 게임 진행
-import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1227c';
-import { initAdmin } from './admin.js?v=1227c';
-import { playIntro } from './intro.js?v=1227c';
-import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1227c';
-import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1227c';
-import { wellsFor, wellsVolOf } from './pack.js?v=1227c';
-import { initMyCamp } from './mycamp.js?v=1227c';
-import { initStory } from './story.js?v=1227c';
-import { initTrend } from './trend.js?v=1227c';
+import { CARS, CAR_COLORS, GEAR, OPTIONAL, SHOP, ROOFBOX, applyCatalog } from './data.js?v=1231a';
+import { initAdmin } from './admin.js?v=1231a';
+import { playIntro } from './intro.js?v=1231a';
+import { startAccount, nextLevel, unlocked, allCleared, MAX_LEVEL, profileFields, readProfile } from './account.js?v=1231a';
+import { World, FLOOR, makeItemMesh, thumbnail, carThumb, THREE } from './scene.js?v=1231a';
+import { wellsFor, wellsVolOf } from './pack.js?v=1231a';
+import { initMyCamp } from './mycamp.js?v=1231a';
+import { initStory } from './story.js?v=1231a';
+import { initTrend } from './trend.js?v=1231a';
 
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -891,7 +891,8 @@ function bind() {
   });
 }
 /* ---------- 화면 전환과 아래 메뉴 ---------- */
-const TABS = ['setup', 'my', 'story', 'trend'];
+const TABS = ['my', 'setup', 'story', 'trend'];
+const HOME = 'my'; // 첫 화면 (2026-12-31: My캠핑)
 let myCamp = null, story = null, trend = null, admin = null;
 // My캠핑 연습하기: 고른 차와 장비로 게임 화면을 시간 제한 없이 열어요
 function startPractice({ car, fi, color, srcs }) {
@@ -982,7 +983,7 @@ document.addEventListener('touchcancel', swEnd, { passive: true });
 const NAV = [];
 let backArmed = 0;
 const liveTop = () => { for (let i = NAV.length - 1; i >= 0; i--) if (!NAV[i].dead) return NAV[i]; return null; };
-const liveScreen = () => { for (let i = NAV.length - 1; i >= 0; i--) if (!NAV[i].dead && NAV[i].t === 'screen') return NAV[i].id; return 'setup'; };
+const liveScreen = () => { for (let i = NAV.length - 1; i >= 0; i--) if (!NAV[i].dead && NAV[i].t === 'screen') return NAV[i].id; return HOME; };
 function pushNav(e) { NAV.push(e); try { history.pushState({ cf: NAV.length }, ''); } catch { } }
 function openModal() {
   const top = NAV[NAV.length - 1];
@@ -999,7 +1000,7 @@ function closeModal() {
   hideModal();
 }
 function navTo(id) { // showScreen 에서 불러요
-  if (id === 'setup') { NAV.forEach(e => e.dead = true); return; }
+  if (id === HOME) { NAV.forEach(e => e.dead = true); return; }
   if (liveScreen() !== id || liveTop()?.t === 'modal') pushNav({ t: 'screen', id });
 }
 function initNav() {
@@ -1103,8 +1104,8 @@ function signedIn(p, be) {
   p.cleared = Array.isArray(p.cleared) ? p.cleared : []; p.best = p.best || {};
   S.coins = p.coins ?? 300; $('coinN').textContent = S.coins;
   S.level = nextLevel(p);
-  showScreen('setup');
-  drawUser(); resetSetup(); window.scrollTo(0, 0);
+  drawUser(); resetSetup();
+  showScreen(HOME); window.scrollTo(0, 0);
 }
 
 /* ---------- 인트로 ---------- */
