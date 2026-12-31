@@ -2,8 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { buildSuv, cargoOf } from './suv.js?v=1231a';
-import { zoomHint } from './scene.js?v=1231a';
+import { buildSuv, cargoOf } from './suv.js?v=1231b';
+import { zoomHint } from './scene.js?v=1231b';
 
 // 치수 글자: 상자 없이 글자만 (테두리로 어디서나 읽히게)
 function label(text, color) {
@@ -35,15 +35,15 @@ export class CarViewer {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
     el.appendChild(r.domElement); this.hint = zoomHint(el);
     const sc = this.scene = new THREE.Scene();
-    sc.background = new THREE.Color(0x16241c);
+    sc.background = new THREE.Color(0xeef6e6);
     const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
-    sc.add(new THREE.HemisphereLight(0xdce8ff, 0x1e2430, .8));
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x9fb59a, 1.0));
     const key = new THREE.DirectionalLight(0xfff4e6, 1.6); key.position.set(5, 9, -6); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 });
     sc.add(key);
-    const fl = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ color: 0x223a2c, roughness: .9 }));
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ color: 0xd7e8c6, roughness: .9 }));
     fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
-    const grid = new THREE.GridHelper(10, 10, 0x4f8a68, 0x2c4a39); grid.position.y = .003; sc.add(grid);
+    const grid = new THREE.GridHelper(10, 10, 0x9bc77a, 0xbdd8a6); grid.position.y = .003; sc.add(grid);
     this.camera = new THREE.PerspectiveCamera(36, 1, .1, 100);
     this.camera.position.set(-5.2, 3, -6.4);
     const c = this.controls = new OrbitControls(this.camera, r.domElement);
