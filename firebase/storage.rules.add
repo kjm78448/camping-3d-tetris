@@ -1,0 +1,8 @@
+    // 캠핑 3D 테트리스 스토리 사진: 본인만 올리고 지우기 (5MB 이하 이미지)
+    match /camping/{uid}/{file} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }

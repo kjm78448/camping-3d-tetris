@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 3D Camp Fit 심볼 (A안): 트렁크 프레임 + 꽉 찬 블록 + 체크, 뒤에서 본 양쪽 타이어가 범퍼 아래로 살짝 -->
+  <defs><clipPath id="cf"><rect width="200" height="200" rx="46"/></clipPath></defs>
+  <g clip-path="url(#cf)">
+    <rect width="200" height="200" fill="#1F3D2B"/>
+    <rect x="40" y="160" width="34" height="18" rx="4" fill="#0B1A12"/><rect x="126" y="160" width="34" height="18" rx="4" fill="#0B1A12"/>
+    <path d="M38 150 V78 Q38 54 62 50 L138 50 Q162 54 162 78 V150" fill="none" stroke="#F3EAD7" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="54" y="104" width="40" height="40" rx="7" fill="#FF7A1A"/><rect x="98" y="104" width="48" height="40" rx="7" fill="#E8B64C"/>
+    <rect x="54" y="68" width="56" height="32" rx="7" fill="#4F8AC9"/><rect x="114" y="68" width="32" height="32" rx="7" fill="#5DBB63"/>
+    <rect x="28" y="150" width="144" height="12" rx="6" fill="#F3EAD7"/>
+    <circle cx="160" cy="44" r="24" fill="#FF7A1A" stroke="#1F3D2B" stroke-width="6"/><path d="M149 44 l8 8 l14 -15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,136 @@
+/* 화사한 테마 "숲속 아침" (2026-12-31, 지민 님 선택: A안 + 밝은 연두, 배경은 흰색)
+   style.css 뒤에 불러와서 어두운 색을 덮어써요. 슬롯머신·게임 조작판은 원래 색 그대로 둬요. */
+:root{
+  --bg:#fff;--ink:#23312a;--ink2:#66756c;--line:#e4ebdf;--card:#fff;
+  --pri:#2f8f5b;--priD:#1f6b42;--lime:#9bd84a;--limeD:#6fb12a;--limeS:#f1f9e6;--limeS2:#e3f3cc;
+  --fire:#ff8a3d;--fireD:#d9661c;--forest:#2f8f5b;--deep:#1f6b42;--sand:#fff;--gold:#9bd84a;
+  --head:'Jua','Noto Sans KR',sans-serif;
+  color-scheme:light;
+}
+body{background:#fff;color:var(--ink)}
+@media(min-width:760px){body:has(#setup.on){background:#fff}}
+
+/* 페이지 바탕: 흰색 */
+.page,#setup{background:#fff;color:var(--ink)}
+.note,.trUpd{color:var(--ink2);opacity:1}
+.empty{color:var(--ink2)}
+
+/* 위쪽 바 */
+.topbar{background:rgba(255,255,255,.94);border-bottom:3px solid var(--lime);box-shadow:0 2px 10px rgba(47,143,91,.08)}
+.brandmark span{font:400 21px/1 var(--head);color:var(--pri)}
+.menu button{color:var(--ink2)!important}
+
+/* 아래 탭 */
+.tabbar{background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(35,49,42,.07)}
+.tabbar button{color:#93a198}
+.tabbar button.on{color:var(--pri)}
+.tabbar button.on::before{background:var(--lime);height:4px}
+
+/* 버튼 */
+.big{background:var(--pri);box-shadow:0 4px 0 var(--priD)}
+.big:active{box-shadow:0 1px 0 var(--priD)}
+
+/* 제목 글꼴 */
+.myCat,.trH,.trPref h3,.shopbox summary,.card h2,.stH{font-family:var(--head)!important;font-weight:400}
+.myCat{color:var(--ink);font-size:20px}
+.myCat small{color:var(--fireD)}
+.stH{color:var(--ink)}.stH small{color:var(--ink2)}
+
+/* 상단 세그먼트 */
+.mySeg{background:var(--limeS);border:1px solid var(--limeS2)}
+.mySeg button{color:var(--ink2)}
+.mySeg button.on{background:var(--pri);color:#fff;box-shadow:0 2px 0 var(--priD)}
+
+/* 상자 */
+.myBox,.tripMore,.shopbox{background:#fbfdf8;border:1px solid var(--line);box-shadow:0 2px 8px rgba(35,49,42,.04)}
+.myBox label,.myBox .acForm label,.addHint,.trRow>span{color:var(--ink2)}
+.myBox select,.myBox input{border-color:var(--line)}
+.myBox select:focus,.myBox input:focus{outline:none;border-color:var(--lime)}
+.shopbox summary,.tripMore summary{color:var(--ink)}
+.tripCat{color:var(--limeD)}
+.linkBtn{color:var(--pri)}
+
+/* 동그란 선택 버튼들 */
+.chips button,.trPills button,.levels button,.ytCats button{background:#fff;color:var(--ink);border:2px solid var(--limeS2)}
+.chips button.on,.trPills button.on,.ytCats button.on,.catChips button.on,.levels button.sel,.levels button.clear.sel{background:var(--lime);color:#1f3a12;border-color:var(--lime)}
+.chips button.done{background:var(--limeS2);color:#2c5212;border-color:var(--lime)}
+.levels button.clear{background:var(--limeS);color:var(--priD);border-color:var(--limeS2)}
+.levels button.lock{background:#f4f6f3;color:#a3ada6;border-color:#dfe5dc}
+.lvinfo{color:var(--ink2)}.lvinfo b{color:var(--pri)}
+
+/* 카드 */
+.pk,.addRow,.stCard,.fbox,.tripList span,.meStats div{background:#fff;border:1px solid var(--line);box-shadow:0 2px 6px rgba(35,49,42,.05)}
+.pk{border-left:6px solid var(--fire)}
+.pk.car{background:#fffaf2;border-left-color:#d4141d}
+.pk img{background:var(--limeS)}
+.addRow i{background:var(--pri)}
+.stTag{color:var(--fireD)}
+
+/* 내 차량 */
+.carPick{background:#fff;border:2px solid var(--lime);color:var(--ink);box-shadow:0 2px 0 var(--limeS2)}
+.carPick b,.carPick i{color:var(--pri)}
+.carList{background:#fff;border:1px solid var(--line)}
+.carList h4{background:#fff;color:var(--limeD)}
+.carList button{color:var(--ink);border-top:1px solid var(--line)}
+.carList button.on{background:var(--limeS)}
+.cvBar button,.roomBar button{background:#fff;color:var(--ink);border:2px solid var(--limeS2)}
+.cvBar button.on{background:var(--lime);color:#1f3a12;border-color:var(--lime)}
+.roomBar button.cur{background:var(--limeS);border-color:var(--lime);color:var(--priD)}
+.roomBar button.on{background:var(--fire);color:#fff;border-color:var(--fire)}
+.roomHint{color:var(--ink2)}
+
+/* 트랜드 */
+.trCard{background:#fff;border:1px solid var(--line);box-shadow:0 2px 6px rgba(35,49,42,.05)}
+.trCard.best{border:2px solid var(--lime)}
+.trCard.open{background:#fbfdf8}
+.trName b{color:var(--ink)}.trName small{color:var(--limeD)}
+.trPrice{color:var(--fireD)}
+.trRank{background:var(--limeS2);color:var(--priD)}
+
+/* 로그인 */
+.acCard{background:rgba(255,255,255,.97);border:3px solid var(--lime)}
+.tabs{background:var(--limeS)}
+.tabs button.on{color:var(--pri)}
+.card{background:#fff;border:3px solid var(--lime)}
+.card h2{color:var(--pri)}
+.meStats b{color:var(--pri)}
+
+/* 사진으로 담기 */
+.myBox .phPick{background:var(--lime);color:#1f3a12}
+.phWhy{color:var(--ink)}.phSrc{background:var(--limeS);color:var(--ink)}
+.phStop{background:var(--limeS);color:var(--ink)}
+.phThumbs button{background:rgba(35,49,42,.7)}
+
+/* 스토리 */
+.stBottom .big:not(.pri){background:#fff;color:var(--ink);border:2px solid var(--lime);box-shadow:0 4px 0 var(--limeS2)}
+.stBottom .pri{background:var(--pri);box-shadow:0 4px 0 var(--priD)}
+.ytCard{background:#fff;border:1px solid var(--line);color:var(--ink)}
+
+/* 2차 다듬기: 흰 바탕에서 안 보이던 글자·어두운 면 */
+[hidden]{display:none!important}
+.catChips button{background:#fff;color:var(--ink);border:2px solid var(--limeS2)}
+.catChips button.on{background:var(--lime);color:#1f3a12;border-color:var(--lime)}
+.trPref h3,.trH,.stForm h3{color:var(--ink)!important}
+.allTog small{color:var(--pri);text-shadow:none;font-family:var(--head)}
+.startbar{background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.96) 35%)}
+#go:disabled{background:#d6e3d3;color:#7d8c82;box-shadow:0 4px 0 #b9c9b6}
+.stCard{background:#fff;border:1px solid var(--line);box-shadow:0 3px 10px rgba(35,49,42,.07)}
+.stAct button{background:var(--limeS2)}
+.stForm .btns button:not(.big){background:var(--limeS2)}
+.stAdd{border-color:var(--lime);color:var(--limeD)}
+.stEmpty{color:var(--ink2)}
+.phBox{background:var(--limeS)!important;border:1px solid var(--limeS2)!important;color:var(--ink)}
+.phBox h3,.phBox b{color:var(--ink)}
+.phWhy,.phSrc{color:var(--ink2)}.phSrc{background:#fff}
+.phStop{background:var(--limeS2);color:var(--ink)}
+.chk,.chk *{color:var(--ink)}
+.chk small,.chk i{color:var(--ink2)}
+.tripList span{background:var(--limeS);border:1px solid var(--limeS2)}
+.tag{background:var(--limeS2);color:#2c4a1c}
+.addRow i{color:var(--ink2)}
+.myBtns .sub{background:var(--limeS2);color:var(--ink)}
+.carSpec,.carSpec h4{color:var(--ink)}
+.soon h2{color:var(--ink)}
+.badge{color:#fff}
+.chk{background:#fbfdf8;border:1px solid var(--line)}.chk img{background:var(--limeS)}
+.brandmark .cfMini{color:var(--pri);-webkit-text-fill-color:var(--pri);background:none}

@@ -1,0 +1,108 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>3D Camp Fit CI 시안</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Montserrat:wght@800;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#1F3D2B;--fire:#FF7A1A;--gold:#E8B64C;--sand:#F3EAD7;--night:#0F2433}
+*{box-sizing:border-box}body{margin:0;background:#ECE6D8;font-family:'Noto Sans KR',sans-serif;color:#1d2a22;padding:28px;width:1200px}
+h1{font:900 34px Montserrat,sans-serif;margin:0 0 4px}.sub{margin:0 0 22px;color:#5b6a60}
+.opt{background:#fff;border-radius:22px;padding:22px;margin-bottom:22px;display:grid;grid-template-columns:200px 1fr 1fr 150px;gap:18px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.tag{grid-column:1/-1;display:flex;align-items:baseline;gap:12px}.tag b{font:900 22px Montserrat;color:var(--fire)}.tag span{font-weight:700;font-size:18px}.tag small{color:#6b6553;font-size:14px}
+.sym{width:180px;height:180px}
+.lock{border-radius:16px;padding:22px 18px;display:flex;align-items:center;gap:14px;min-height:150px}
+.lock.l{background:var(--sand)}.lock.d{background:var(--night)}
+.lock svg{width:84px;height:84px;flex:none}
+.icon{width:130px;height:130px;border-radius:30px;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.icon svg{width:100%;height:100%}
+/* A */
+.wA{font-family:Montserrat;font-weight:900;line-height:.9;letter-spacing:-.5px}.wA .a1{font-size:33px;color:var(--forest);white-space:nowrap}.wA .a1 i{font-style:normal;background:var(--fire);color:#fff;border-radius:8px;padding:0 6px;margin-right:6px}.wA .a2{font-size:13px;letter-spacing:4px;color:#6b6553;margin-top:8px;font-weight:800}
+.d .wA .a1{color:#fff}.d .wA .a2{color:var(--gold)}
+/* B */
+.wB{font-family:'Black Han Sans';line-height:1}.wB .b1{font-size:46px;color:var(--forest)}.wB .b1 em{font-style:normal;color:var(--fire)}.wB .b2{font:800 15px Montserrat;letter-spacing:3px;color:#6b6553;margin-top:4px}
+.d .wB .b1{color:var(--sand)}.d .wB .b2{color:var(--gold)}
+/* C */
+.wC{font-family:Fredoka;font-weight:700;line-height:.95}.wC .c1{font-size:46px;color:var(--forest)}.wC .c1 span{color:var(--fire)}.wC .c2{font-size:15px;color:#6b6553;font-family:'Noto Sans KR';font-weight:700;margin-top:6px}
+.d .wC .c1{color:#fff}.d .wC .c2{color:var(--gold)}
+/* D */
+.wD{font-family:Montserrat;font-weight:900;line-height:1}.wD .d1{font-size:15px;letter-spacing:6px;color:var(--fire)}.wD .d2{font-size:42px;color:var(--forest);letter-spacing:-1px}.wD .d3{font:700 13px 'Noto Sans KR';color:#6b6553;margin-top:6px}
+.d .wD .d2{color:#fff}.d .wD .d3{color:var(--gold)}
+</style></head><body>
+<h1>3D Camp Fit — CI 시안 4종</h1>
+<p class="sub">캠핑 짐을 차에 '딱 맞게(Fit)' 싣는다는 뜻. 색상은 지금 쓰는 숲 초록·모닥불 주황·금색을 그대로 이어 써요.</p>
+
+<!-- 심볼 정의 -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <!-- A: 트렁크 프레임 + 꽉 찬 블록 + 체크 -->
+  <g id="symA">
+   <rect x="0" y="0" width="200" height="200" rx="46" fill="#1F3D2B"/>
+   <path d="M38 150 V78 Q38 54 62 50 L138 50 Q162 54 162 78 V150" fill="none" stroke="#F3EAD7" stroke-width="12" stroke-linejoin="round"/>
+   <rect x="54" y="104" width="40" height="40" rx="7" fill="#FF7A1A"/><rect x="98" y="104" width="48" height="40" rx="7" fill="#E8B64C"/>
+   <rect x="54" y="68" width="56" height="32" rx="7" fill="#4F8AC9"/><rect x="114" y="68" width="32" height="32" rx="7" fill="#5DBB63"/>
+   <rect x="28" y="150" width="144" height="12" rx="6" fill="#F3EAD7"/>
+   <circle cx="160" cy="44" r="24" fill="#FF7A1A" stroke="#1F3D2B" stroke-width="6"/><path d="M149 44 l8 8 l14 -15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- B: 블록으로 쌓은 텐트 -->
+  <g id="symB">
+   <rect x="0" y="0" width="200" height="200" rx="46" fill="#0F2433"/>
+   <circle cx="150" cy="52" r="16" fill="#E8B64C"/>
+   <rect x="84" y="46" width="32" height="30" rx="6" fill="#FF7A1A"/>
+   <rect x="66" y="80" width="32" height="30" rx="6" fill="#E8B64C"/><rect x="102" y="80" width="32" height="30" rx="6" fill="#5DBB63"/>
+   <rect x="48" y="114" width="32" height="30" rx="6" fill="#4F8AC9"/><rect x="84" y="114" width="32" height="30" rx="6" fill="#F3EAD7"/><rect x="120" y="114" width="32" height="30" rx="6" fill="#FF7A1A"/>
+   <path d="M92 144 L100 124 L108 144Z" fill="#0F2433"/>
+   <rect x="34" y="150" width="132" height="10" rx="5" fill="#5DBB63"/>
+  </g>
+  <!-- C: 3D 큐브 위 모닥불 -->
+  <g id="symC">
+   <rect x="0" y="0" width="200" height="200" rx="46" fill="#FF7A1A"/>
+   <path d="M100 70 L156 98 L100 126 L44 98Z" fill="#F3EAD7"/>
+   <path d="M44 98 L100 126 L100 170 L44 142Z" fill="#1F3D2B"/>
+   <path d="M156 98 L100 126 L100 170 L156 142Z" fill="#2E5E44"/>
+   <path d="M100 30 C120 52 118 66 108 80 C116 66 104 58 100 50 C96 62 84 70 92 84 C80 74 82 54 100 30Z" fill="#E8B64C"/>
+   <path d="M100 58 C108 70 106 78 100 86 C94 78 94 70 100 58Z" fill="#fff"/>
+   <path d="M78 100 L122 100" stroke="#7A5230" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- D: 둥근 배지 안 SUV 옆모습 + FIT 핀 -->
+  <g id="symD">
+   <rect x="0" y="0" width="200" height="200" rx="46" fill="#F3EAD7"/>
+   <circle cx="100" cy="100" r="78" fill="#1F3D2B"/>
+   <path d="M30 120 L58 96 L84 78 L140 78 Q160 80 166 100 L170 120Z" fill="#FF7A1A"/>
+   <rect x="92" y="84" width="22" height="16" rx="3" fill="#E8B64C"/><rect x="116" y="84" width="20" height="16" rx="3" fill="#4F8AC9"/><rect x="138" y="86" width="16" height="14" rx="3" fill="#5DBB63"/>
+   <path d="M60 98 L84 84 L88 98Z" fill="#BFE3F5"/>
+   <rect x="80" y="66" width="56" height="10" rx="4" fill="#E8B64C"/>
+   <circle cx="66" cy="122" r="14" fill="#0F2433" stroke="#F3EAD7" stroke-width="5"/><circle cx="144" cy="122" r="14" fill="#0F2433" stroke="#F3EAD7" stroke-width="5"/>
+   <path d="M44 146 H156" stroke="#E8B64C" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
+  </g>
+ </defs>
+</svg>
+
+<div class="opt">
+ <div class="tag"><b>A</b><span>트렁크 핏 (Trunk Fit)</span><small>트렁크 입구에 블록이 꽉 차고, 주황 체크로 "딱 맞음"을 표시. 게임 내용이 가장 잘 드러나요.</small></div>
+ <svg class="sym" viewBox="0 0 200 200"><use href="#symA"/></svg>
+ <div class="lock l"><svg viewBox="0 0 200 200"><use href="#symA"/></svg><div class="wA"><div class="a1"><i>3D</i>CAMP FIT</div><div class="a2">PACK · FIT · GO</div></div></div>
+ <div class="lock d"><svg viewBox="0 0 200 200"><use href="#symA"/></svg><div class="wA"><div class="a1"><i>3D</i>CAMP FIT</div><div class="a2">PACK · FIT · GO</div></div></div>
+ <div class="icon"><svg viewBox="0 0 200 200"><use href="#symA"/></svg></div>
+</div>
+
+<div class="opt">
+ <div class="tag"><b>B</b><span>블록 텐트 (Block Tent)</span><small>짐 블록을 쌓아 텐트 모양을 만든 심볼. 한글 워드마크 "3D 캠프핏"과 짝지어요.</small></div>
+ <svg class="sym" viewBox="0 0 200 200"><use href="#symB"/></svg>
+ <div class="lock l"><svg viewBox="0 0 200 200"><use href="#symB"/></svg><div class="wB"><div class="b1"><em>3D</em> 캠프핏</div><div class="b2">3D CAMP FIT</div></div></div>
+ <div class="lock d"><svg viewBox="0 0 200 200"><use href="#symB"/></svg><div class="wB"><div class="b1"><em>3D</em> 캠프핏</div><div class="b2">3D CAMP FIT</div></div></div>
+ <div class="icon"><svg viewBox="0 0 200 200"><use href="#symB"/></svg></div>
+</div>
+
+<div class="opt">
+ <div class="tag"><b>C</b><span>모닥불 큐브 (Fire Cube)</span><small>3D 상자 위에 모닥불. 둥글고 귀여운 글꼴로 가족 게임 느낌을 살렸어요.</small></div>
+ <svg class="sym" viewBox="0 0 200 200"><use href="#symC"/></svg>
+ <div class="lock l"><svg viewBox="0 0 200 200"><use href="#symC"/></svg><div class="wC"><div class="c1"><small style="font-size:20px;color:#FF7A1A">3D </small>camp<span>fit</span></div><div class="c2">3D 캠핑 짐싣기 퍼즐</div></div></div>
+ <div class="lock d"><svg viewBox="0 0 200 200"><use href="#symC"/></svg><div class="wC"><div class="c1"><small style="font-size:20px;color:#FF7A1A">3D </small>camp<span>fit</span></div><div class="c2">3D 캠핑 짐싣기 퍼즐</div></div></div>
+ <div class="icon"><svg viewBox="0 0 200 200"><use href="#symC"/></svg></div>
+</div>
+
+<div class="opt">
+ <div class="tag"><b>D</b><span>로드 배지 (Road Badge)</span><small>짐을 가득 싣고 달리는 SUV를 둥근 배지에. 캠핑 용품 브랜드 같은 느낌이에요.</small></div>
+ <svg class="sym" viewBox="0 0 200 200"><use href="#symD"/></svg>
+ <div class="lock l"><svg viewBox="0 0 200 200"><use href="#symD"/></svg><div class="wD"><div class="d1">3D</div><div class="d2">CAMP FIT</div><div class="d3">짐싣기부터 캠핑이다</div></div></div>
+ <div class="lock d"><svg viewBox="0 0 200 200"><use href="#symD"/></svg><div class="wD"><div class="d1">3D</div><div class="d2">CAMP FIT</div><div class="d3">짐싣기부터 캠핑이다</div></div></div>
+ <div class="icon"><svg viewBox="0 0 200 200"><use href="#symD"/></svg></div>
+</div>
+</body></html>

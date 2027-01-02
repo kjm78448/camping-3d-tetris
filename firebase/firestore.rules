@@ -1,0 +1,59 @@
+rules_version = '2';
+// 캠핑 3D 테트리스 — Firestore 데이터베이스 'camping' 의 규칙
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    // 관리자: 아래 UID 목록에 있는 계정 (또는 콘솔에서 admins/{UID} 문서를 만든 계정)
+    function isAdmin() { return signedIn() && (request.auth.uid in ['K9X5y9uK3caDMdrUPwU7fsyzB6G3']
+      || exists(/databases/$(database)/documents/admins/$(request.auth.uid))); }
+
+    // 앱이 "나는 관리자인가?"를 확인하는 곳 (관리자만 읽기 성공)
+    match /adminCheck/{x} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // 관리자 명단: 본인 것만 확인 가능, 앱에서는 못 바꿔요 (콘솔에서만)
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // 관리자가 올린 차량·캠핑장비 목록: 누구나 읽고, 관리자만 저장
+    match /catalog/{kind} {
+      allow read: if true;
+      allow write: if isAdmin() && (kind == 'gear' || kind == 'cars');
+    }
+
+    // 회원 기록 (닉네임, 단계, 코인, 나의 창고·내 차 등): 본인만
+    // 모두의 리뷰글: 로그인한 회원은 읽기, 쓰기·지우기는 글쓴이만 (문서 ID = 내UID_글ID)
+    match /reviews/{rid} {
+      allow read: if signedIn();
+      allow delete: if signedIn() && rid.matches(request.auth.uid + '_.*');
+      allow create, update: if signedIn() && rid.matches(request.auth.uid + '_.*')
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.kind == 'gear' || request.resource.data.kind == 'site')
+        && request.resource.data.title is string && request.resource.data.title.size() <= 50
+        && request.resource.data.text is string && request.resource.data.text.size() <= 3000
+        && (!('photos' in request.resource.data) || request.resource.data.photos.size() <= 6);
+    }
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();   // 관리자는 회원정보 보기
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() > 0 && request.resource.data.nick.size() <= 12
+        && request.resource.data.consents.privacy is number;
+
+      // 스토리 (장비 리뷰, 캠핑장 리뷰, 캠핑 일기): 본인만
+      match /stories/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string && request.resource.data.title.size() <= 50
+          && request.resource.data.text is string && request.resource.data.text.size() <= 3000
+          && (!('photos' in request.resource.data) || request.resource.data.photos.size() <= 6);
+      }
+    }
+  }
+}
